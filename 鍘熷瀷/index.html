@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>听账 · 原型 V2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Zhi+Mang+Xing&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div class="stage">
+    <aside class="intro">
+      <div class="tag">Prototype · 青绿定稿</div>
+      <h1>听账</h1>
+      <p>
+        按《需求 V1.4》与设计文档重做：语音对话为主路径、DeepSeek V4 Flash 解析、
+        账本/二级分类/互斥统计、设置 BYOK，以及无障碍支付确认横幅。
+        视觉为青绿清爽风；品牌「听账」使用志莽行书。
+        首页「按住说话」为单独通栏按钮（无侧键）。
+      </p>
+      <div class="links" id="demoLinks">
+        <button class="chip active" data-go="home">记账首页</button>
+        <button class="chip" data-go="ledger">账本</button>
+        <button class="chip" data-go="category">分类</button>
+        <button class="chip" data-go="stats">统计</button>
+        <button class="chip" data-go="settings">设置</button>
+        <button class="chip" id="demoCapture">演示支付捕获</button>
+      </div>
+    </aside>
+
+    <div class="phone" aria-label="手机原型">
+      <div class="phone-screen">
+        <div class="status-bar">
+          <span>9:41</span>
+          <span>5G · 86%</span>
+        </div>
+
+        <div class="app" id="app">
+          <!-- 无障碍捕获横幅 -->
+          <div class="capture-banner" id="captureBanner">
+            <div class="txt">
+              <strong>检测到支付宝付款 ¥48.00</strong>
+              <span>商家：瑞幸咖啡 · 点按确认入账</span>
+            </div>
+            <button type="button" id="captureConfirm">确认</button>
+          </div>
+
+          <!-- ===== 首页：语音对话 ===== -->
+          <section class="page active" id="page-home" data-page="home">
+            <header class="topbar">
+              <div class="brand-block">
+                <div class="brand">听账</div>
+                <div class="sub">默认账本 · 本地加密</div>
+              </div>
+              <div class="balance-pill">
+                <div class="label">当前余额</div>
+                <div class="value" id="balanceValue">2,486</div>
+              </div>
+            </header>
+
+            <div class="mode-switch" role="tablist">
+              <button type="button" class="active" data-mode="voice">语音模式</button>
+              <button type="button" data-mode="form">表单模式</button>
+            </div>
+
+            <div class="chat-scroll" id="chatScroll">
+              <div class="day-sep">今天</div>
+
+              <div class="bubble user">
+                午餐花了三十五
+                <div class="meta">端上识别 · 可点按编辑</div>
+              </div>
+              <div class="parse-card">
+                <div class="head">
+                  <strong>已确认入账</strong>
+                  <span class="badge">DeepSeek V4 Flash</span>
+                </div>
+                <div class="parse-row">
+                  <span>餐饮 · 午餐 · 今天</span>
+                  <span class="amt expense">-35.00</span>
+                </div>
+              </div>
+
+              <div class="bubble user">
+                工资收入八千，昨天打车三十五块五
+                <div class="meta">一条对话 · 两笔账目</div>
+              </div>
+              <div class="parse-card">
+                <div class="head">
+                  <strong>解析预览 · 待确认</strong>
+                  <span class="badge">DeepSeek V4 Flash</span>
+                </div>
+                <div class="parse-row">
+                  <span>收入 · 工资 · 今天</span>
+                  <span class="amt income">+8000.00</span>
+                </div>
+                <div class="parse-row">
+                  <span>交通 · 打车 · 昨天</span>
+                  <span class="amt expense">-35.50</span>
+                </div>
+                <div class="parse-actions">
+                  <button type="button" class="btn btn-ghost" id="dismissPreview">取消</button>
+                  <button type="button" class="btn btn-primary" id="confirmPreview">确认</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer">
+              <div class="voice-panel" id="voicePanel">
+                <div class="voice-bar voice-bar-solo">
+                  <button type="button" class="hold-mic" id="holdMic">按住 说话记账</button>
+                </div>
+              </div>
+              <div class="form-panel" id="formPanel">
+                <div class="type-toggle" id="typeToggle">
+                  <button type="button" class="on-expense" data-type="expense">支出</button>
+                  <button type="button" data-type="income">收入</button>
+                </div>
+                <div class="form-grid" style="margin-top:10px">
+                  <div class="field full">
+                    <label>金额</label>
+                    <input type="number" placeholder="0.00" id="formAmount" />
+                  </div>
+                  <div class="field">
+                    <label>大类</label>
+                    <select>
+                      <option>餐饮</option>
+                      <option>交通</option>
+                      <option>购物</option>
+                      <option>收入</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>小类</label>
+                    <select>
+                      <option>午餐</option>
+                      <option>打车</option>
+                      <option>工资</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <label>备注</label>
+                    <input type="text" placeholder="可选，最多 100 字" />
+                  </div>
+                </div>
+                <button type="button" class="btn btn-primary" style="width:100%;margin-top:4px" id="formSave">保存（不生成对话）</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== 账本 ===== -->
+          <section class="page" id="page-ledger" data-page="ledger">
+            <div class="page-head">
+              <h2>账本</h2>
+              <button type="button" class="btn btn-primary" id="addLedger">新建</button>
+            </div>
+            <div class="page-body" id="ledgerList">
+              <div class="ledger-item">
+                <div>
+                  <div class="name">默认账本</div>
+                  <div class="hint">余额 2,486 · 本月支出 1,280</div>
+                </div>
+                <span class="tag-default">当前默认</span>
+              </div>
+              <div class="ledger-item">
+                <div>
+                  <div class="name">旅行 · 云南</div>
+                  <div class="hint">余额 -320 · 可切换为默认</div>
+                </div>
+                <button type="button" class="btn btn-ghost" style="padding:8px 10px">设为默认</button>
+              </div>
+              <div class="ledger-item">
+                <div>
+                  <div class="name">生活备用</div>
+                  <div class="hint">余额 860</div>
+                </div>
+                <button type="button" class="btn btn-danger" style="padding:8px 10px">删除</button>
+              </div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.6;padding:4px 2px">
+                至少保留一本。删除需二次确认，并级联删除该账本下对话与账目。余额 = 收入 − 支出，可为负。
+              </p>
+            </div>
+          </section>
+
+          <!-- ===== 分类 ===== -->
+          <section class="page" id="page-category" data-page="category">
+            <div class="page-head">
+              <h2>分类</h2>
+              <button type="button" class="btn btn-primary" id="addCategory">新增</button>
+            </div>
+            <div class="page-body">
+              <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5">
+                全局二级分类（大类 → 小类），所有账本共用。语音只说小类时自动映射。
+              </p>
+              <div class="cat-group">
+                <div class="g-title"><span>餐饮</span><button type="button" class="btn btn-ghost" style="padding:4px 8px;font-size:12px">编辑</button></div>
+                <div class="cat-chips">
+                  <span class="cat-chip">早餐</span>
+                  <span class="cat-chip">午餐</span>
+                  <span class="cat-chip">晚餐</span>
+                  <span class="cat-chip">零食</span>
+                  <span class="cat-chip">饮品</span>
+                </div>
+              </div>
+              <div class="cat-group">
+                <div class="g-title"><span>交通</span><button type="button" class="btn btn-ghost" style="padding:4px 8px;font-size:12px">编辑</button></div>
+                <div class="cat-chips">
+                  <span class="cat-chip">地铁</span>
+                  <span class="cat-chip">公交</span>
+                  <span class="cat-chip">打车</span>
+                  <span class="cat-chip">加油</span>
+                </div>
+              </div>
+              <div class="cat-group">
+                <div class="g-title"><span>收入</span><button type="button" class="btn btn-ghost" style="padding:4px 8px;font-size:12px">编辑</button></div>
+                <div class="cat-chips">
+                  <span class="cat-chip">工资</span>
+                  <span class="cat-chip">奖金</span>
+                  <span class="cat-chip">红包</span>
+                </div>
+              </div>
+              <div class="cat-group">
+                <div class="g-title"><span>其他</span><span style="font-size:11px;color:var(--muted)">系统兜底 · 不可删</span></div>
+                <div class="cat-chips">
+                  <span class="cat-chip">未分类</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== 统计 ===== -->
+          <section class="page" id="page-stats" data-page="stats">
+            <div class="page-head">
+              <h2>统计</h2>
+            </div>
+            <div class="page-body">
+              <div class="seg" id="ioSeg">
+                <button type="button" class="active" data-io="expense">支出</button>
+                <button type="button" data-io="income">收入</button>
+              </div>
+
+              <div class="seg" id="dimSeg">
+                <button type="button" class="active" data-dim="time">时间周期</button>
+                <button type="button" data-dim="ledger">按账本</button>
+              </div>
+
+              <div class="filter-row" id="timeFilters">
+                <button type="button" class="active">本周</button>
+                <button type="button">本月</button>
+                <button type="button">自定义</button>
+                <span class="select-like">大类 / 小类 ▾</span>
+              </div>
+              <div class="filter-row" id="ledgerFilters" style="display:none">
+                <button type="button" class="active">默认账本</button>
+                <button type="button">旅行 · 云南</button>
+                <button type="button">生活备用</button>
+              </div>
+
+              <div class="stat-summary">
+                <div class="card">
+                  <div class="k" id="sumLabel">本周支出</div>
+                  <div class="v" style="color:var(--expense)">¥1,280</div>
+                </div>
+                <div class="card">
+                  <div class="k">笔数</div>
+                  <div class="v">24</div>
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <div style="font-size:12px;color:var(--muted)">分类占比</div>
+                <div class="pie" id="pieChart"></div>
+              </div>
+              <div class="chart-box">
+                <div style="font-size:12px;color:var(--muted)" id="barTitle">时间趋势</div>
+                <div class="bars" id="barChart">
+                  <span style="height:40%"></span>
+                  <span style="height:65%"></span>
+                  <span style="height:35%"></span>
+                  <span style="height:80%"></span>
+                  <span style="height:55%"></span>
+                  <span style="height:70%"></span>
+                  <span style="height:48%"></span>
+                </div>
+              </div>
+
+              <div class="legend">
+                <div class="legend-row"><span><i class="dot" style="background:#0f6b56"></i>餐饮</span><span>¥420</span></div>
+                <div class="legend-row"><span><i class="dot" style="background:#1a8f72"></i>交通</span><span>¥260</span></div>
+                <div class="legend-row"><span><i class="dot" style="background:#7bb8a4"></i>购物</span><span>¥310</span></div>
+                <div class="legend-row"><span><i class="dot" style="background:#c24b3a"></i>娱乐</span><span>¥180</span></div>
+                <div class="legend-row"><span><i class="dot" style="background:#e0b35a"></i>其他</span><span>¥110</span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== 设置 ===== -->
+          <section class="page" id="page-settings" data-page="settings">
+            <div class="page-head">
+              <h2>设置</h2>
+            </div>
+            <div class="page-body">
+              <div class="setting-block">
+                <h3>智能解析</h3>
+                <div class="card key-box">
+                  <div class="card-row">
+                    <div>
+                      <div class="t">DeepSeek V4 Flash</div>
+                      <div class="engine-status" style="margin-top:6px"><span class="dot-live"></span>在线 · 主解析引擎</div>
+                    </div>
+                    <span class="badge">BYOK</span>
+                  </div>
+                  <input type="password" placeholder="sk- 开头的 API Key" value="sk-••••••••••••" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <button type="button" class="btn btn-ghost">测试连接</button>
+                    <button type="button" class="btn btn-primary">保存</button>
+                  </div>
+                  <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
+                    语音转写文本将发送至 DeepSeek 云端解析；账本 / 账目 / 余额仅存本机，不上云。
+                    无 Key 或失败时自动降级本地规则引擎。
+                  </p>
+                </div>
+              </div>
+
+              <div class="setting-block">
+                <h3>支付自动记账</h3>
+                <div class="setting-item">
+                  <div>
+                    <div class="t">无障碍捕获</div>
+                    <div class="d">读取微信 / 支付宝支付成功页的金额与商家</div>
+                  </div>
+                  <button type="button" class="switch on" id="a11ySwitch" aria-label="开关"><i></i></button>
+                </div>
+                <div class="setting-item">
+                  <div>
+                    <div class="t">确认后入账</div>
+                    <div class="d">推荐开启，降低误记（设计默认 confirm）</div>
+                  </div>
+                  <button type="button" class="switch on" id="confirmSwitch"><i></i></button>
+                </div>
+                <button type="button" class="btn btn-ghost" style="width:100%">前往系统开启无障碍权限</button>
+              </div>
+
+              <div class="setting-block">
+                <h3>桌面</h3>
+                <div class="setting-item">
+                  <div>
+                    <div class="t">动态数字图标</div>
+                    <div class="d">大数字今日消费 · 小数字余额 · 默认启用</div>
+                  </div>
+                  <button type="button" class="btn btn-primary" style="padding:8px 10px;white-space:nowrap">固定到桌面</button>
+                </div>
+              </div>
+
+              <div class="setting-block">
+                <h3>隐私</h3>
+                <div class="card" style="font-size:12px;color:var(--muted);line-height:1.6">
+                  无账号体系 · 无统计埋点 · SQLCipher 本地加密 · API Key 经 Keystore 派生密钥存储。
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 底栏：首页自带 composer，其它页用 tabbar；首页也显示 tab 便于切换 -->
+          <nav class="tabbar" id="tabbar">
+            <button type="button" class="active" data-go="home"><span class="ico">记</span>记账</button>
+            <button type="button" data-go="ledger"><span class="ico">本</span>账本</button>
+            <button type="button" data-go="category"><span class="ico">类</span>分类</button>
+            <button type="button" data-go="stats"><span class="ico">统</span>统计</button>
+            <button type="button" data-go="settings"><span class="ico">设</span>设置</button>
+          </nav>
+        </div>
+
+        <!-- 编辑确认弹层 -->
+        <div class="sheet-mask" id="editSheet">
+          <div class="sheet">
+            <h3>确认修改？</h3>
+            <p>倒计时结束后根据新文本重新解析。确认将替换该对话下全部账目。</p>
+            <div class="compare">
+              <div>
+                <div class="label">修改前</div>
+                午餐花了三十五<br /><strong style="color:var(--expense)">-35.00</strong>
+              </div>
+              <div>
+                <div class="label">修改后</div>
+                午餐花了四十五<br /><strong style="color:var(--expense)">-45.00</strong>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button type="button" class="btn btn-ghost" id="editCancel">取消</button>
+              <button type="button" class="btn btn-primary" id="editOk">确认修改</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
