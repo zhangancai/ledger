@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>统计页面 · 智能记账助手原型</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+/* ===== 本页补充样式（仅统计页使用，不修改共享 app.css） ===== */
+
+/* 条件切换控件间距 */
+.cond-switch { margin: 4px 0 0; }
+
+/* ===== 环形图：居中 + 中心总额（绝对定位覆盖 SVG） ===== */
+.pie-box { position: relative; width: 128px; height: 128px; flex-shrink: 0; }
+.pie-box svg.pie { display: block; }
+.pie-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; pointer-events: none;
+}
+.pc-label { font-size: 10.5px; color: var(--ink-3); }
+.pc-total { font-size: 17px; font-weight: 800; color: var(--ink); margin-top: 2px; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+
+/* ===== 图例：色点 + 名称 + 金额 + 占比 + 迷你进度条 ===== */
+#pieLegend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+#pieLegend .lg { display: flex; flex-direction: column; gap: 3px; }
+#pieLegend .lg .lg-row { display: flex; align-items: center; gap: 6px; }
+#pieLegend .lg .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+#pieLegend .lg .name { flex: 1; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pieLegend .lg .amt { min-width: 52px; text-align: right; font-size: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+#pieLegend .lg .pct { min-width: 34px; text-align: right; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+#pieLegend .lg .lg-bar { height: 3px; border-radius: 3px; background: var(--bg); overflow: hidden; }
+#pieLegend .lg .lg-bar i { display: block; height: 100%; border-radius: 3px; }
+
+/* 柱状图：柱顶金额标签 */
+.bar-chart .bc .bar-val { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 类别对比柱：渐变色 + 柱顶金额 + 柱下类别名 */
+.bar-chart .bc.cat-bar .bar-val { font-size: 10px; font-weight: 600; color: var(--ink-2); }
+.bar-chart .bc.cat-bar .day { font-size: 10.5px; color: var(--ink-2); }
+.bar-chart .bc.cat-bar .bar { border-radius: 7px 7px 3px 3px; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="phone">
+    <div class="screen" id="phone">
+      <div class="statusbar">
+        <span class="sb-left"></span>
+        <span class="sb-time">9:41</span>
+        <span class="sb-right">
+          <svg width="16" height="11" viewBox="0 0 16 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#17181d"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#17181d"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#17181d"/><rect x="13.5" y="0" width="2.5" height="11" rx="1" fill="#00b578"/></svg>
+          <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0" y="1" width="20" height="9" rx="2.5" fill="none" stroke="#17181d" stroke-width="1.2"/><rect x="1.5" y="2.5" width="14" height="6" rx="1.2" fill="#17181d"/><path d="M22 4v3" stroke="#17181d" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+      </div>
+
+      <div class="scroll">
+
+        <!-- ===== 顶栏：标题 + 当前条件摘要 ===== -->
+        <div class="appbar">
+          <div>
+            <div class="title">统计</div>
+            <div class="sub" id="appbarSub">本月 · 全部账本 · 支出</div>
+          </div>
+        </div>
+
+        <!-- ===== 收支切换（支出 / 收入），默认支出 ===== -->
+        <div class="type-switch type-row" style="margin-top:8px">
+          <div class="opt expense active" onclick="switchType('expense', this)">支出</div>
+          <div class="opt income" onclick="switchType('income', this)">收入</div>
+        </div>
+
+        <!-- ===== 统计条件区 ===== -->
+
+        <!-- 分类粒度：按大类 / 按小类（默认大类） -->
+        <div class="sec-title"><span>分类粒度</span></div>
+        <div class="type-switch cond-switch cat-switch">
+          <div class="opt active" onclick="switchCat('big', this)">按大类</div>
+          <div class="opt" onclick="switchCat('small', this)">按小类</div>
+        </div>
+
+        <!-- 统计维度：时间周期 / 按账本（互斥，默认时间周期） -->
+        <div class="sec-title"><span>统计维度</span></div>
+        <div class="type-switch cond-switch dim-switch">
+          <div class="opt active" onclick="switchDim('time', this)">时间周期</div>
+          <div class="opt" onclick="switchDim('ledger', this)">按账本</div>
+        </div>
+
+        <!-- 时间周期子条件：本周 / 本月 / 自定义（默认本月） -->
+        <div class="chip-row" id="timeRow">
+          <span class="chip" data-time="week" onclick="switchTime('week', this)">本周</span>
+          <span class="chip active" data-time="month" onclick="switchTime('month', this)">本月</span>
+          <span class="chip" data-time="custom" onclick="switchTime('custom', this)">自定义</span>
+        </div>
+
+        <!-- 账本子条件：默认账本 / 家庭账本 / 旅行账本（可多选，默认默认账本） -->
+        <div class="chip-row" id="ledgerRow" style="display:none">
+          <span class="chip active" data-ledger="default" onclick="toggleLedger(this)">默认账本</span>
+          <span class="chip" data-ledger="home" onclick="toggleLedger(this)">家庭账本</span>
+          <span class="chip" data-ledger="travel" onclick="toggleLedger(this)">旅行账本</span>
+        </div>
+
+        <!-- ===== 汇总卡（三格） ===== -->
+        <div class="stats-hero">
+          <div class="sh">
+            <div class="label" id="stTotalLabel">本月总支出</div>
+            <div class="val num" id="stTotal">¥2,135.60</div>
+          </div>
+          <div class="sh">
+            <div class="label">笔数</div>
+            <div class="val num" id="stCount">68<small>笔</small></div>
+          </div>
+          <div class="sh">
+            <div class="label">日均</div>
+            <div class="val num" id="stDaily">¥88.98</div>
+          </div>
+        </div>
+
+        <!-- ===== 分类占比（环形图 + 图例） ===== -->
+        <div class="card">
+          <div class="sec-title" style="margin-top:0">
+            <span>分类占比</span>
+            <span class="more" id="pieTitle">本月支出</span>
+          </div>
+          <div class="pie-wrap">
+            <div class="pie-box">
+              <div id="pie"></div>
+              <div class="pie-center">
+                <div class="pc-label" id="pcLabel">总支出</div>
+                <div class="pc-total" id="pcTotal">¥2,135.60</div>
+              </div>
+            </div>
+            <div id="pieLegend"></div>
+          </div>
+        </div>
+
+        <!-- ===== 柱状图：趋势（时间周期）↔ 类别对比（按账本） ===== -->
+        <div class="card">
+          <div class="sec-title" style="margin-top:0">
+            <span id="barSectionTitle">近 7 天趋势</span>
+            <span class="more" id="barTitle">近7天支出</span>
+          </div>
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+
+      </div>
+
+      <!-- 底部导航：记账 / 统计 / 分类（本页高亮「统计」） -->
+      <div class="bottom-nav">
+        <a href="01-记账首页.html">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10.5V21h14V10.5z"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 9.5V22h7v-6h4v6h7V9.5Z"/></svg>
+          记账
+        </a>
+        <a href="04-统计页面.html" class="active">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V12"/><path d="M12 20V6"/><path d="M18 20V15"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21h4v-9H4zM10 21h4V3h-4zM16 21h4v-6h-4z"/></svg>
+          统计
+        </a>
+        <a href="03-分类管理.html">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          分类
+        </a>
+      </div>
+
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- 侧边导航：本页高亮 04 -->
+  <aside class="side">
+    <div class="logo">智能记账助手</div>
+    <h2>功能原型 · 04</h2>
+    <div class="tagline">基于《需求V1.4.md》制作的交互原型，共 6 个模块。</div>
+    <div class="divider"></div>
+    <nav class="nav-list">
+      <a class="nav-item" href="01-记账首页.html"><span class="idx">01</span>记账首页 · 语音/表单</a>
+      <a class="nav-item" href="02-账本管理.html"><span class="idx">02</span>账本管理</a>
+      <a class="nav-item" href="03-分类管理.html"><span class="idx">03</span>分类管理</a>
+      <a class="nav-item active" href="04-统计页面.html"><span class="idx">04</span>统计页面</a>
+      <a class="nav-item" href="05-对话记录.html"><span class="idx">05</span>对话记录</a>
+      <a class="nav-item" href="06-设置.html"><span class="idx">06</span>设置 · API Key</a>
+    </nav>
+    <a class="back-link" href="index.html">← 返回原型总览</a>
+  </aside>
+</div>
+<script src="js/app.js"></script>
+<script>
+/* ============================================================
+   统计页面交互脚本（需求 V1.3 统计功能）
+   依赖 js/app.js：ringChart / showToast / openSheet
+   数据模型：收支(expense/income) × 粒度(大类/小类) × 维度(时间/账本)
+   ============================================================ */
+
+/* ============ 类别配色 ============ */
+const CAT = {
+  big: {
+    food: { name: '餐饮', color: '#f77b1d' },
+    traffic: { name: '交通', color: '#3b82f6' },
+    shop: { name: '购物', color: '#9d4dff' },
+    home: { name: '居住', color: '#ff5d7a' },
+    fun: { name: '娱乐', color: '#00a3e0' },
+    med: { name: '医疗', color: '#ff4d4d' }
+  },
+  small: {
+    breakfast: { name: '早餐', color: '#ffb84d' },
+    lunch: { name: '午餐', color: '#f77b1d' },
+    takeout: { name: '外卖', color: '#ff8f4d' },
+    metro: { name: '地铁', color: '#3b82f6' },
+    taxi: { name: '打车', color: '#60a5fa' },
+    online: { name: '网购', color: '#9d4dff' },
+    rent: { name: '房租', color: '#ff5d7a' },
+    water: { name: '水电', color: '#00c2a0' },
+    movie: { name: '电影', color: '#00a3e0' },
+    clinic: { name: '医疗', color: '#ff4d4d' }
+  }
+};
+
+/* ============ 数据 ============
+   支出/收入 × 维度(时间/账本) × 粒度(大类/小类)
+   时间维度：week / month（custom 以 month 近似）
+   账本维度：default / home / travel（多选时按类别合并） */
+const DATA = {
+  expense: {
+    /* ---------- 时间周期口径 ---------- */
+    time: {
+      /* 按大类 */
+      big: {
+        week: {
+          total: 1420, count: 42, daily: 202.86,
+          pie: [
+            { name: CAT.big.food.name,  pct: 35, amt: 497, color: CAT.big.food.color },
+            { name: CAT.big.traffic.name, pct: 20, amt: 284, color: CAT.big.traffic.color },
+            { name: CAT.big.shop.name,   pct: 18, amt: 256, color: CAT.big.shop.color },
+            { name: CAT.big.home.name,   pct: 12, amt: 170, color: CAT.big.home.color },
+            { name: CAT.big.fun.name,    pct: 10, amt: 142, color: CAT.big.fun.color },
+            { name: CAT.big.med.name,    pct: 5,  amt: 71,  color: CAT.big.med.color }
+          ],
+          bar: [
+            { day: '一', val: 180 }, { day: '二', val: 120 }, { day: '三', val: 240 },
+            { day: '四', val: 90 },  { day: '五', val: 320 }, { day: '六', val: 210 },
+            { day: '日', val: 260 }
+          ]
+        },
+        month: {
+          total: 2135.60, count: 68, daily: 88.98,
+          pie: [
+            { name: CAT.big.food.name,   pct: 35, amt: 747, color: CAT.big.food.color },
+            { name: CAT.big.traffic.name, pct: 20, amt: 427, color: CAT.big.traffic.color },
+            { name: CAT.big.shop.name,   pct: 18, amt: 384, color: CAT.big.shop.color },
+            { name: CAT.big.home.name,   pct: 12, amt: 256, color: CAT.big.home.color },
+            { name: CAT.big.fun.name,    pct: 10, amt: 214, color: CAT.big.fun.color },
+            { name: CAT.big.med.name,    pct: 5,  amt: 107, color: CAT.big.med.color }
+          ],
+          bar: [
+            { day: '一', val: 180 }, { day: '二', val: 120 }, { day: '三', val: 240 },
+            { day: '四', val: 90 },  { day: '五', val: 320 }, { day: '六', val: 210 },
+            { day: '日', val: 260 }
+          ]
+        }
+      },
+      /* 按小类（金额更细粒度） */
+      small: {
+        week: {
+          total: 1420, count: 42, daily: 202.86,
+          pie: [
+            { name: CAT.small.breakfast.name, pct: 12, amt: 170, color: CAT.small.breakfast.color },
+            { name: CAT.small.lunch.name,     pct: 16, amt: 227, color: CAT.small.lunch.color },
+            { name: CAT.small.takeout.name,   pct: 12, amt: 170, color: CAT.small.takeout.color },
+            { name: CAT.small.metro.name,     pct: 10, amt: 142, color: CAT.small.metro.color },
+            { name: CAT.small.taxi.name,      pct: 8,  amt: 114, color: CAT.small.taxi.color },
+            { name: CAT.small.online.name,    pct: 14, amt: 199, color: CAT.small.online.color },
+            { name: CAT.small.rent.name,      pct: 13, amt: 185, color: CAT.small.rent.color },
+            { name: CAT.small.water.name,     pct: 8,  amt: 114, color: CAT.small.water.color },
+            { name: CAT.small.movie.name,     pct: 4,  amt: 56,  color: CAT.small.movie.color },
+            { name: CAT.small.clinic.name,    pct: 3,  amt: 43,  color: CAT.small.clinic.color }
+          ],
+          bar: [
+            { day: '一', val: 190 }, { day: '二', val: 110 }, { day: '三', val: 230 },
+            { day: '四', val: 100 }, { day: '五', val: 310 }, { day: '六', val: 200 },
+            { day: '日', val: 280 }
+          ]
+        },
+        month: {
+          total: 2135.60, count: 68, daily: 88.98,
+          pie: [
+            { name: CAT.small.breakfast.name, pct: 12, amt: 256, color: CAT.small.breakfast.color },
+            { name: CAT.small.lunch.name,     pct: 16, amt: 342, color: CAT.small.lunch.color },
+            { name: CAT.small.takeout.name,   pct: 12, amt: 256, color: CAT.small.takeout.color },
+            { name: CAT.small.metro.name,     pct: 10, amt: 214, color: CAT.small.metro.color },
+            { name: CAT.small.taxi.name,      pct: 8,  amt: 171, color: CAT.small.taxi.color },
+            { name: CAT.small.online.name,    pct: 14, amt: 299, color: CAT.small.online.color },
+            { name: CAT.small.rent.name,      pct: 13, amt: 278, color: CAT.small.rent.color },
+            { name: CAT.small.water.name,     pct: 8,  amt: 171, color: CAT.small.water.color },
+            { name: CAT.small.movie.name,     pct: 4,  amt: 85,  color: CAT.small.movie.color },
+            { name: CAT.small.clinic.name,    pct: 3,  amt: 64,  color: CAT.small.clinic.color }
+          ],
+          bar: [
+            { day: '一', val: 200 }, { day: '二', val: 110 }, { day: '三', val: 260 },
+            { day: '四', val: 100 }, { day: '五', val: 300 }, { day: '六', val: 180 },
+            { day: '日', val: 250 }
+          ]
+        }
+      }
+    },
+
+    /* ---------- 账本口径（每账本独立数据，多选合并） ---------- */
+    ledger: {
+      big: {
+        default: {
+          total: 1200, count: 36,
+          pie: [
+            { name: '餐饮', amt: 420, color: '#f77b1d' },
+            { name: '交通', amt: 240, color: '#3b82f6' },
+            { name: '购物', amt: 180, color: '#9d4dff' },
+            { name: '居住', amt: 180, color: '#ff5d7a' },
+            { name: '娱乐', amt: 120, color: '#00a3e0' },
+            { name: '医疗', amt: 60,  color: '#ff4d4d' }
+          ]
+        },
+        home: {
+          total: 1200, count: 24,
+          pie: [
+            { name: '餐饮', amt: 300, color: '#f77b1d' },
+            { name: '交通', amt: 120, color: '#3b82f6' },
+            { name: '购物', amt: 240, color: '#9d4dff' },
+            { name: '居住', amt: 360, color: '#ff5d7a' },
+            { name: '娱乐', amt: 96,  color: '#00a3e0' },
+            { name: '医疗', amt: 84,  color: '#ff4d4d' }
+          ]
+        },
+        travel: {
+          total: 1000, count: 18,
+          pie: [
+            { name: '餐饮', amt: 400, color: '#f77b1d' },
+            { name: '交通', amt: 300, color: '#3b82f6' },
+            { name: '购物', amt: 150, color: '#9d4dff' },
+            { name: '居住', amt: 50,  color: '#ff5d7a' },
+            { name: '娱乐', amt: 80,  color: '#00a3e0' },
+            { name: '医疗', amt: 20,  color: '#ff4d4d' }
+          ]
+        }
+      },
+      small: {
+        default: {
+          total: 1200, count: 36,
+          pie: [
+            { name: '早餐', amt: 140, color: '#ffb84d' },
+            { name: '午餐', amt: 160, color: '#f77b1d' },
+            { name: '外卖', amt: 120, color: '#ff8f4d' },
+            { name: '地铁', amt: 140, color: '#3b82f6' },
+            { name: '打车', amt: 100, color: '#60a5fa' },
+            { name: '网购', amt: 180, color: '#9d4dff' },
+            { name: '房租', amt: 120, color: '#ff5d7a' },
+            { name: '水电', amt: 60,  color: '#00c2a0' },
+            { name: '电影', amt: 120, color: '#00a3e0' },
+            { name: '医疗', amt: 60,  color: '#ff4d4d' }
+          ]
+        },
+        home: {
+          total: 1200, count: 24,
+          pie: [
+            { name: '早餐', amt: 100, color: '#ffb84d' },
+            { name: '午餐', amt: 120, color: '#f77b1d' },
+            { name: '外卖', amt: 80,  color: '#ff8f4d' },
+            { name: '地铁', amt: 70,  color: '#3b82f6' },
+            { name: '打车', amt: 50,  color: '#60a5fa' },
+            { name: '网购', amt: 240, color: '#9d4dff' },
+            { name: '房租', amt: 240, color: '#ff5d7a' },
+            { name: '水电', amt: 120, color: '#00c2a0' },
+            { name: '电影', amt: 96,  color: '#00a3e0' },
+            { name: '医疗', amt: 84,  color: '#ff4d4d' }
+          ]
+        },
+        travel: {
+          total: 1000, count: 18,
+          pie: [
+            { name: '早餐', amt: 150, color: '#ffb84d' },
+            { name: '午餐', amt: 100, color: '#f77b1d' },
+            { name: '外卖', amt: 150, color: '#ff8f4d' },
+            { name: '地铁', amt: 120, color: '#3b82f6' },
+            { name: '打车', amt: 180, color: '#60a5fa' },
+            { name: '网购', amt: 150, color: '#9d4dff' },
+            { name: '水电', amt: 50,  color: '#00c2a0' },
+            { name: '电影', amt: 80,  color: '#00a3e0' },
+            { name: '医疗', amt: 20,  color: '#ff4d4d' }
+          ]
+        }
+      }
+    }
+  },
+
+  /* ---------- 收入口径 ---------- */
+  income: {
+    time: {
+      big: {
+        week: {
+          total: 3200, count: 2, daily: 640,
+          pie: [
+            { name: '工资', pct: 95, amt: 3040, color: '#00a674' },
+            { name: '兼职', pct: 5,  amt: 160,  color: '#5cd6ab' }
+          ],
+          bar: [
+            { day: '一', val: 0 }, { day: '二', val: 0 }, { day: '三', val: 0 },
+            { day: '四', val: 0 }, { day: '五', val: 2600 }, { day: '六', val: 600 },
+            { day: '日', val: 0 }
+          ]
+        },
+        month: {
+          total: 8600, count: 5, daily: 344,
+          pie: [
+            { name: '工资', pct: 90, amt: 7740, color: '#00a674' },
+            { name: '兼职', pct: 5,  amt: 430,  color: '#5cd6ab' },
+            { name: '红包', pct: 3,  amt: 258,  color: '#ffb020' },
+            { name: '理财', pct: 2,  amt: 172,  color: '#9d4dff' }
+          ],
+          bar: [
+            { day: '一', val: 0 }, { day: '二', val: 0 }, { day: '三', val: 0 },
+            { day: '四', val: 0 }, { day: '五', val: 2600 }, { day: '六', val: 600 },
+            { day: '日', val: 0 }
+          ]
+        }
+      },
+      small: {
+        week: {
+          total: 3200, count: 2, daily: 640,
+          pie: [
+            { name: '工资', pct: 80, amt: 2560, color: '#00a674' },
+            { name: '奖金', pct: 15, amt: 480,  color: '#00c987' },
+            { name: '兼职', pct: 5,  amt: 160,  color: '#5cd6ab' }
+          ],
+          bar: [
+            { day: '一', val: 0 }, { day: '二', val: 0 }, { day: '三', val: 0 },
+            { day: '四', val: 0 }, { day: '五', val: 2600 }, { day: '六', val: 600 },
+            { day: '日', val: 0 }
+          ]
+        },
+        month: {
+          total: 8600, count: 5, daily: 344,
+          pie: [
+            { name: '工资', pct: 75, amt: 6450, color: '#00a674' },
+            { name: '奖金', pct: 15, amt: 1290, color: '#00c987' },
+            { name: '红包', pct: 5,  amt: 430,  color: '#ffb020' },
+            { name: '兼职', pct: 3,  amt: 258,  color: '#5cd6ab' },
+            { name: '理财', pct: 2,  amt: 172,  color: '#9d4dff' }
+          ],
+          bar: [
+            { day: '一', val: 0 }, { day: '二', val: 0 }, { day: '三', val: 0 },
+            { day: '四', val: 0 }, { day: '五', val: 2600 }, { day: '六', val: 600 },
+            { day: '日', val: 0 }
+          ]
+        }
+      }
+    },
+
+    ledger: {
+      big: {
+        default: {
+          total: 8600, count: 4,
+          pie: [
+            { name: '工资', amt: 8600, color: '#00a674' }
+          ]
+        },
+        home: {
+          total: 1200, count: 1,
+          pie: [
+            { name: '兼职', amt: 1200, color: '#5cd6ab' }
+          ]
+        },
+        travel: {
+          total: 200, count: 1,
+          pie: [
+            { name: '红包', amt: 200, color: '#ffb020' }
+          ]
+        }
+      },
+      small: {
+        default: {
+          total: 8600, count: 4,
+          pie: [
+            { name: '工资', amt: 6880, color: '#00a674' },
+            { name: '奖金', amt: 1720, color: '#00c987' }
+          ]
+        },
+        home: {
+          total: 1200, count: 1,
+          pie: [
+            { name: '兼职', amt: 1200, color: '#5cd6ab' }
+          ]
+        },
+        travel: {
+          total: 200, count: 1,
+          pie: [
+            { name: '红包', amt: 200, color: '#ffb020' }
+          ]
+        }
+      }
+    }
+  }
+};
+
+/* ============ 状态 ============ */
+const state = {
+  type: 'expense',      // 收支：expense 支出 / income 收入
+  cat: 'big',           // 粒度：big 按大类 / small 按小类
+  dim: 'time',          // 维度：time 时间周期 / ledger 按账本（互斥）
+  time: 'month',        // 时间：week / month / custom
+  customRange: '',      // 自定义日期范围文案
+  ledgers: ['default']  // 账本多选：default / home / travel
+};
+
+/* ============ 工具函数 ============ */
+function fmtMoney(n) {
+  const s = (Math.round(Number(n) * 100) / 100).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return s.join('.');
+}
+function timeLabel() {
+  if (state.time === 'week') return '本周';
+  if (state.time === 'custom') return '自定义';
+  return '本月';
+}
+const LEDGER_NAMES = { default: '默认账本', home: '家庭账本', travel: '旅行账本' };
+function ledgerNames(list) { return list.map(l => LEDGER_NAMES[l] || l); }
+function ledgerLabel() {
+  const names = ledgerNames(state.ledgers);
+  return names.length > 1 ? '多账本' : names[0];
+}
+
+/* 取数据：时间维度（custom 以 month 近似演示） */
+function currentTimeStat() {
+  const key = state.time === 'custom' ? 'month' : state.time;
+  return DATA[state.type].time[state.cat][key];
+}
+
+/* 取数据：账本维度（多选账本按类别合并汇总） */
+function currentLedgerStat() {
+  const sel = state.ledgers.length ? state.ledgers : ['default'];
+  const srcs = sel.map(l => DATA[state.type].ledger[state.cat][l]).filter(Boolean);
+  const map = {};
+  let total = 0, count = 0;
+  srcs.forEach(s => {
+    total += s.total;
+    count += s.count;
+    s.pie.forEach(p => {
+      if (!map[p.name]) map[p.name] = { name: p.name, amt: 0, color: p.color };
+      map[p.name].amt += p.amt;
+    });
+  });
+  const list = Object.values(map).sort((a, b) => b.amt - a.amt);
+  let acc = 0;                                   // 四舍五入后修正末项，保证占比合计 100%
+  list.forEach((p, i) => {
+    p.pct = (i === list.length - 1) ? 100 - acc : Math.round(p.amt / total * 100);
+    acc += p.pct;
+  });
+  return { total, count, daily: total / 30, pie: list };
+}
+
+/* ============ 渲染 ============ */
+function renderAll() {
+  const isTime = state.dim === 'time';
+  const isExpense = state.type === 'expense';
+  const typeName = isExpense ? '支出' : '收入';
+  const catName = state.cat === 'big' ? '大类' : '小类';
+  const tl = timeLabel();
+  const st = isTime ? currentTimeStat() : currentLedgerStat();
+
+  /* 顶栏副标题：当前条件摘要 */
+  document.getElementById('appbarSub').textContent =
+    (isTime ? tl : ledgerNames(state.ledgers).join('+')) + ' · ' +
+    (isTime ? '全部账本' : '全时段') + ' · ' + typeName;
+
+  /* 汇总卡三格 */
+  document.getElementById('stTotalLabel').textContent =
+    (isTime ? tl : ledgerLabel()) + (isExpense ? '总支出' : '总收入');
+  document.getElementById('stTotal').textContent = '¥' + fmtMoney(st.total);
+  document.getElementById('stCount').innerHTML = st.count + '<small>笔</small>';
+  document.getElementById('stDaily').textContent = '¥' + fmtMoney(st.daily);
+
+  /* 分类占比：环形图 + 中心总额 + 图例 */
+  document.getElementById('pcLabel').textContent = isExpense ? '总支出' : '总收入';
+  document.getElementById('pcTotal').textContent = '¥' + fmtMoney(st.total);
+  document.getElementById('pieTitle').textContent =
+    (isTime ? tl : ledgerLabel()) + typeName;
+  document.getElementById('pie').innerHTML =
+    ringChart(st.pie.map(p => ({ value: p.amt, color: p.color })), 128, 20);
+  document.getElementById('pieLegend').innerHTML = st.pie.map(p => `
+    <div class="lg">
+      <div class="lg-row">
+        <span class="dot" style="background:${p.color}"></span>
+        <span class="name">${p.name}</span>
+        <span class="amt">¥${fmtMoney(p.amt)}</span>
+        <span class="pct">${p.pct}%</span>
+      </div>
+      <div class="lg-bar"><i style="width:${p.pct}%;background:${p.color}"></i></div>
+    </div>`).join('');
+
+  /* 柱状图：时间维度=近7天趋势，账本维度=类别对比 */
+  document.getElementById('barSectionTitle').textContent =
+    isTime ? '近 7 天趋势' : (catName + '支出对比');
+  document.getElementById('barTitle').textContent =
+    isTime ? ('近7天' + typeName) : (catName + typeName + '对比');
+  document.getElementById('barChart').innerHTML =
+    isTime ? renderBars(st.bar) : renderCatBars(st.pie);
+}
+
+/* 渲染趋势柱状图：周一~周日，最后一天（周日）为今日并高亮，柱顶金额标签 */
+function renderBars(list) {
+  const maxVal = Math.max(...list.map(b => b.val), 1);
+  const maxH = 96;
+  return list.map((b, i) => {
+    const isToday = i === list.length - 1;
+    const h = b.val ? Math.max(4, Math.round(b.val / maxVal * maxH)) : 0;
+    return `<div class="bc${isToday ? ' today' : ''}">
+      <span class="bar-val">${b.val ? Math.round(b.val).toLocaleString('en-US') : ''}</span>
+      <div class="bar"${b.val
+        ? ` style="height:${h}px"`
+        : ' style="height:3px;min-height:0;background:var(--line)"' }></div>
+      <span class="day">${b.day}</span>
+    </div>`;
+  }).join('');
+}
+
+/* 渲染类别对比柱状图：渐变色柱子，柱下类别名，柱顶金额 */
+function renderCatBars(pie) {
+  const maxBars = state.cat === 'big' ? 6 : 8;   // 小类只展示前 8 个
+  const list = pie.slice(0, maxBars);
+  const maxVal = Math.max(...list.map(b => b.amt), 1);
+  const maxH = 96;
+  return list.map(p => {
+    const h = Math.max(4, Math.round(p.amt / maxVal * maxH));
+    const grad = `linear-gradient(180deg, ${p.color}55, ${p.color})`;
+    return `<div class="bc cat-bar">
+      <span class="bar-val">¥${Math.round(p.amt).toLocaleString('en-US')}</span>
+      <div class="bar" style="height:${h}px;background:${grad}"></div>
+      <span class="day">${p.name}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ============ 收支切换 ============ */
+function switchType(t, el) {
+  state.type = t;
+  document.querySelectorAll('.type-row .opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+  showToast(t === 'expense' ? '已切换：支出统计' : '已切换：收入统计', 'phone');
+}
+
+/* ============ 分类粒度切换（大类 / 小类） ============ */
+function switchCat(cat, el) {
+  state.cat = cat;
+  document.querySelectorAll('.cat-switch .opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+  showToast(cat === 'big' ? '已切换：按大类统计' : '已切换：按小类统计', 'phone');
+}
+
+/* ============ 维度切换（时间周期 / 按账本，互斥） ============ */
+function switchDim(dim, el) {
+  state.dim = dim;
+  document.querySelectorAll('.dim-switch .opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  if (dim === 'time') {
+    // 时间周期：显示时间 chips，隐藏账本 chips；清空账本选择
+    document.getElementById('timeRow').style.display = '';
+    document.getElementById('ledgerRow').style.display = 'none';
+    state.ledgers = ['default'];
+    resetLedgerChips();
+    refreshTimeChips();
+  } else {
+    // 按账本：显示账本 chips，隐藏时间 chips；清空时间选择
+    document.getElementById('timeRow').style.display = 'none';
+    document.getElementById('ledgerRow').style.display = '';
+    state.time = 'month';
+    refreshTimeChips();
+  }
+  renderAll();
+  showToast(dim === 'time' ? '已切换：按时间周期统计' : '已切换：按账本统计', 'phone');
+}
+
+/* ============ 时间筛选（本周 / 本月 / 自定义） ============ */
+function switchTime(key, el) {
+  if (key === 'custom') {
+    // 自定义：弹出底部抽屉选择日期范围
+    openSheet(`
+      <div class="grabber"></div>
+      <div class="sheet-title">选择统计时间范围</div>
+      <div class="opt-row">
+        <span class="chip" onclick="pickRange('08-10 ~ 08-16')">08-10 ~ 08-16（本周）</span>
+        <span class="chip" onclick="pickRange('08-01 ~ 08-16')">08-01 ~ 08-16</span>
+        <span class="chip" onclick="pickRange('07-01 ~ 07-31')">07-01 ~ 07-31（上月）</span>
+      </div>`, 'phone');
+    return;
+  }
+  state.time = key;
+  state.customRange = '';
+  refreshTimeChips();
+  renderAll();
+  showToast('统计时间：' + timeLabel(), 'phone');
+}
+
+/* 依据 state.time 统一刷新时间 chips 高亮 */
+function refreshTimeChips() {
+  document.querySelectorAll('#timeRow .chip').forEach(c => {
+    c.classList.toggle('active', state.time === c.dataset.time);
+  });
+}
+
+/* 自定义范围选中回调 */
+function pickRange(range) {
+  state.time = 'custom';
+  state.customRange = range;
+  const mask = document.querySelector('.sheet-mask');
+  if (mask) mask.remove();
+  refreshTimeChips();
+  renderAll();
+  showToast('统计范围：' + range, 'phone');
+}
+
+/* ============ 账本筛选（可多选，至少保留一个） ============ */
+function toggleLedger(el) {
+  el.classList.toggle('active');
+  const sel = [...document.querySelectorAll('#ledgerRow .chip.active')]
+    .map(c => c.dataset.ledger);
+  if (!sel.length) {                       // 全部取消时恢复该 chip 选中
+    el.classList.add('active');
+    sel.push(el.dataset.ledger);
+  }
+  state.ledgers = sel;
+  renderAll();
+  showToast('统计账本：' + ledgerNames(sel).join(' + '), 'phone');
+}
+
+/* 依据 state.ledgers 同步账本 chips 高亮 */
+function resetLedgerChips() {
+  document.querySelectorAll('#ledgerRow .chip').forEach(c => {
+    c.classList.toggle('active', state.ledgers.includes(c.dataset.ledger));
+  });
+}
+
+/* ============ 初始化（默认：支出 · 按大类 · 时间周期 · 本月） ============ */
+resetLedgerChips();
+refreshTimeChips();
+renderAll();
+</script>
+</body>
+</html>

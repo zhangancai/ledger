@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>对话记录 · 智能记账助手原型</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+/* ============================================================
+   本页私有样式（仅用于本页，不改动共享 css/app.css）
+   ============================================================ */
+
+/* 顶栏返回链接：共享 .back-link 仅作用于 .side，这里为手机内顶栏单独定义 */
+.appbar .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.appbar .back-link:hover { color: var(--primary-deep); }
+
+/* 搜索框：左侧放大镜图标 + 胶囊圆角 */
+.search-wrap { position: relative; margin-top: 14px; }
+.search-wrap svg {
+  position: absolute;
+  left: 14px; top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.search-wrap .form-input {
+  padding-left: 38px;
+  border-radius: 999px;
+}
+
+/* 说明条（浅色卡片） */
+.tip-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--primary-soft);
+  border: 1px solid rgba(0, 181, 120, .15);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--primary-deep);
+  margin: 12px 0 2px;
+}
+.tip-card .tip-ico { font-size: 15px; line-height: 1.6; }
+.tip-card b { font-weight: 700; }
+
+/* 搜索空态 */
+.empty {
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 13px;
+  padding: 52px 0 20px;
+}
+.empty .e-ico { font-size: 34px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ======= 手机 ======= -->
+  <div class="phone">
+    <div class="screen" id="phone">
+
+      <div class="statusbar">
+        <span class="sb-left"></span>
+        <span class="sb-time">9:41</span>
+        <span class="sb-right">
+          <svg width="16" height="11" viewBox="0 0 16 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#17181d"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#17181d"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#17181d"/><rect x="13.5" y="0" width="2.5" height="11" rx="1" fill="#00b578"/></svg>
+          <svg width="24" height="11" viewBox="0 0 24 11"><rect x="0" y="1" width="20" height="9" rx="2.5" fill="none" stroke="#17181d" stroke-width="1.2"/><rect x="1.5" y="2.5" width="14" height="6" rx="1.2" fill="#17181d"/><path d="M22 4v3" stroke="#17181d" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+      </div>
+
+      <div class="scroll">
+
+        <!-- ===== 顶栏：返回 + 标题 + 对话总数 ===== -->
+        <div class="appbar" style="margin-top:4px">
+          <div>
+            <a class="back-link" href="01-记账首页.html">← 记账首页</a>
+            <div class="title" style="margin-top:4px">对话记录</div>
+          </div>
+          <span class="badge" id="convCount">6 条</span>
+        </div>
+
+        <!-- ===== 搜索框 ===== -->
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="form-input" type="text" id="searchInput" placeholder="搜索对话内容或账目分类…" oninput="onSearch(this.value)">
+        </div>
+
+        <!-- ===== 说明条 ===== -->
+        <div class="tip-card">
+          <span class="tip-ico">💡</span>
+          <div>对话记录<b>绑定账本</b>，随账本删除而<b>级联删除</b>；一条对话可对应<b>多条账目</b>，编辑 / 删除时联动其下全部账目。</div>
+        </div>
+
+        <!-- ===== 对话列表（JS 渲染） ===== -->
+        <div id="convList"></div>
+
+      </div>
+
+      <!-- 底部导航：本页高亮「记账」tab（对话记录属于记账模块） -->
+      <div class="bottom-nav">
+        <a href="01-记账首页.html" class="active">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10.5V21h14V10.5"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 9.5V22h7v-6h4v6h7V9.5Z"/></svg>
+          记账
+        </a>
+        <a href="04-统计页面.html">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V12"/><path d="M12 20V6"/><path d="M18 20V15"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21h4v-9H4zM10 21h4V3h-4zM16 21h4v-6h-4z"/></svg>
+          统计
+        </a>
+        <a href="03-分类管理.html">
+          <svg class="icon-stroke" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <svg class="icon-fill" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          分类
+        </a>
+      </div>
+
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ======= 侧边说明 ======= -->
+  <aside class="side">
+    <div class="logo">智能记账助手</div>
+    <h2>功能原型 · 05</h2>
+    <div class="tagline">基于《需求V1.4.md》制作的交互原型。对话记录管理：支持搜索、编辑（2 秒倒计时 + diff）与删除，账目联动。</div>
+    <div class="divider"></div>
+    <nav class="nav-list">
+      <a class="nav-item" href="01-记账首页.html"><span class="idx">01</span>记账首页 · 语音/表单</a>
+      <a class="nav-item" href="02-账本管理.html"><span class="idx">02</span>账本管理</a>
+      <a class="nav-item" href="03-分类管理.html"><span class="idx">03</span>分类管理</a>
+      <a class="nav-item" href="04-统计页面.html"><span class="idx">04</span>统计页面</a>
+      <a class="nav-item active" href="05-对话记录.html"><span class="idx">05</span>对话记录</a>
+      <a class="nav-item" href="06-设置.html"><span class="idx">06</span>设置 · API Key</a>
+    </nav>
+    <a class="back-link" href="index.html">← 返回原型总览</a>
+  </aside>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+/* ============================================================
+   对话记录 · 页面交互脚本
+   核心需求（需求文档 3.4）：
+   - 一条对话可对应多条账目（Q1），编辑/删除时联动其下全部账目
+   - 对话绑定账本，随账本删除级联删除
+   ============================================================ */
+
+/* ---------- 数据：预设 6 条历史对话（含 1 条多账目对话） ---------- */
+const convos = [
+  { id: 1, text: '工资收入8000，午餐花了35', time: '今天 12:05',
+    items: [
+      { cls: '收入·工资', ico: '💰', color: 'cat-income', type: 'in', amount: 8000 },
+      { cls: '餐饮·午餐', ico: '🍜', color: 'cat-food', type: 'out', amount: 35 },
+    ] },
+  { id: 2, text: '地铁4元', time: '今天 08:32', items: [{ cls: '交通·地铁', ico: '🚇', color: 'cat-traffic', type: 'out', amount: 4 }] },
+  { id: 3, text: '晚餐78', time: '昨天 19:20', items: [{ cls: '餐饮·晚餐', ico: '🍲', color: 'cat-food', type: 'out', amount: 78 }] },
+  { id: 4, text: '买衣服299', time: '昨天 15:47', items: [{ cls: '购物·服饰', ico: '👕', color: 'cat-shop', type: 'out', amount: 299 }] },
+  { id: 5, text: '房租2500', time: '08-01 10:00', items: [{ cls: '居住·房租', ico: '🏠', color: 'cat-home', type: 'out', amount: 2500 }] },
+  { id: 6, text: '电影票45', time: '08-05 20:30', items: [{ cls: '娱乐·电影', ico: '🎬', color: 'cat-fun', type: 'out', amount: 45 }] },
+];
+
+/* ---------- 工具函数 ---------- */
+// 金额格式化（千分位）
+function fmt(n) { return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+// HTML 转义：渲染用户输入文本，避免破坏页面结构
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// 账目摘要（用于 diff 弹窗的修改前后对比，体现多账目联动）
+function itemsSummary(items) {
+  return items.map(i => `${i.type === 'in' ? '+' : '-'}${fmt(i.amount)} · ${i.cls}`).join('<br>');
+}
+
+/* ---------- 编辑后的"智能解析"：从文本推断账目 ---------- */
+// 分类推断规则（从上到下按优先级匹配）
+const CAT_RULES = [
+  { kw: ['工资', '薪水', '薪', '奖金', '加班', '补贴', '分红'], cls: '收入·工资', ico: '💰', color: 'cat-income', type: 'in' },
+  { kw: ['早餐'], cls: '餐饮·早餐', ico: '🥐', color: 'cat-food', type: 'out' },
+  { kw: ['午餐', '中饭', '午饭'], cls: '餐饮·午餐', ico: '🍜', color: 'cat-food', type: 'out' },
+  { kw: ['晚餐', '晚饭'], cls: '餐饮·晚餐', ico: '🍲', color: 'cat-food', type: 'out' },
+  { kw: ['咖啡', '奶茶', '饮品', '饮料'], cls: '餐饮·饮品', ico: '☕', color: 'cat-food', type: 'out' },
+  { kw: ['地铁'], cls: '交通·地铁', ico: '🚇', color: 'cat-traffic', type: 'out' },
+  { kw: ['打车', '出租'], cls: '交通·打车', ico: '🚕', color: 'cat-traffic', type: 'out' },
+  { kw: ['公交', '巴士'], cls: '交通·公交', ico: '🚌', color: 'cat-traffic', type: 'out' },
+  { kw: ['房租', '租金', '物业'], cls: '居住·房租', ico: '🏠', color: 'cat-home', type: 'out' },
+  { kw: ['电影'], cls: '娱乐·电影', ico: '🎬', color: 'cat-fun', type: 'out' },
+  { kw: ['游戏', '门票', 'KTV'], cls: '娱乐·其他', ico: '🎮', color: 'cat-fun', type: 'out' },
+  { kw: ['衣服', '衣', '裤子', '鞋', '包'], cls: '购物·服饰', ico: '👕', color: 'cat-shop', type: 'out' },
+  { kw: ['药', '医院', '看病', '体检'], cls: '医疗·药品', ico: '💊', color: 'cat-med', type: 'out' },
+];
+// 根据文本片段推断分类
+function guessCat(ctx) {
+  for (const r of CAT_RULES) {
+    if (r.kw.some(k => ctx.includes(k))) return { cls: r.cls, ico: r.ico, color: r.color, type: r.type };
+  }
+  return { cls: '其他·其他', ico: '📌', color: 'cat-other', type: 'out' };
+}
+// 从一段文本中解析出全部账目
+// 策略：按数字切分文本，每个金额用其前方最近的文本片段推断分类，
+// 从而支持"一条对话对应多条账目"（Q1）——例如「工资收入8000，午餐花了35」→ 收入 + 支出两条
+function parseItems(text) {
+  const parts = text.split(/(\d+(?:\.\d+)?)/); // 正则带捕获组：文本 / 金额 交替出现
+  const items = [];
+  let ctx = '';
+  parts.forEach(p => {
+    if (!p) return;
+    if (/^\d+(?:\.\d+)?$/.test(p)) {
+      const amt = parseFloat(p);
+      if (amt > 0) {
+        const g = guessCat(ctx); // 用该金额前的文本片段推断分类
+        items.push({ cls: g.cls, ico: g.ico, color: g.color, type: g.type, amount: amt });
+      }
+      ctx = '';
+    } else {
+      ctx += p;
+    }
+  });
+  return items;
+}
+
+/* ---------- 渲染对话列表 ---------- */
+// 单条对话气泡模板（复用 .msg / .bubble / .parse-card / .msg-time 结构）
+function msgHtml(m) {
+  // 账目卡片（可多条，体现"一条对话 → 多条账目"）
+  const itemsHtml = m.items.map(it => `
+      <div class="parse-card">
+        <span class="list-ico ${it.color}" style="width:32px;height:32px;border-radius:10px;font-size:15px">${it.ico}</span>
+        <div>
+          <div style="font-size:12px;font-weight:600">${esc(it.cls)}</div>
+          <div style="font-size:10.5px;color:var(--ink-3);margin-top:1px">${it.type === 'in' ? '收入' : '支出'}</div>
+        </div>
+        <span class="p-amount ${it.type === 'in' ? 'in' : 'out'} num">${it.type === 'in' ? '+' : '-'}${fmt(it.amount)}</span>
+      </div>`).join('');
+
+  // 多账目对话在时间旁加「N 条账目」徽标（强调 Q1）
+  const multiTag = m.items.length > 1
+    ? `<span class="badge" style="margin-right:auto">${m.items.length} 条账目</span>` : '';
+
+  return `
+    <div class="msg" data-id="${m.id}">
+      <div class="bubble">
+        <div class="text" contenteditable="false" onclick="beginEdit(${m.id})">${esc(m.text)}</div>
+        <div class="cd-wrap"></div>
+      </div>
+      ${itemsHtml}
+      <div class="msg-time">
+        <span>${esc(m.time)}</span>
+        ${multiTag}
+        <span class="edit-link" onclick="beginEdit(${m.id})">编辑</span>
+        <span class="del-link" onclick="delMsg(${m.id})">删除</span>
+      </div>
+    </div>`;
+}
+
+// 渲染列表（支持按关键词过滤：对话文本 或 账目分类）
+function renderList(kw) {
+  const box = document.getElementById('convList');
+  const list = kw
+    ? convos.filter(c =>
+        c.text.toLowerCase().includes(kw.toLowerCase()) ||
+        c.items.some(i => i.cls.toLowerCase().includes(kw.toLowerCase())))
+    : convos;
+  box.innerHTML = list.length
+    ? list.map(msgHtml).join('')
+    : `<div class="empty"><div class="e-ico">🔍</div><div>没有匹配的对话记录</div>
+        <div style="font-size:11px;margin-top:4px">换个关键词，或清除搜索查看全部</div></div>`;
+  document.getElementById('convCount').textContent = convos.length + ' 条';
+}
+
+// 搜索输入
+function onSearch(val) {
+  if (activeEditId) exitEdit(activeEditId, false); // 搜索导致重渲染，先退出编辑态
+  renderList(val.trim());
+}
+
+/* ---------- 编辑：点击文本或「编辑」进入 2 秒倒计时编辑态 ---------- */
+let activeEditId = null; // 当前正在编辑的对话 id（保证同时只有一条在编辑）
+let editTimer = null;    // 2 秒倒计时定时器
+
+// 进入编辑态
+function beginEdit(id) {
+  if (activeEditId && activeEditId !== id) exitEdit(activeEditId, true); // 先退出上一条
+  const m = convos.find(x => x.id === id);
+  const msg = document.querySelector(`.msg[data-id="${id}"]`);
+  if (!m || !msg) return;
+  const text = msg.querySelector('.text');
+  const wrap = msg.querySelector('.cd-wrap');
+  text.contentEditable = 'true';
+  msg.classList.add('editing');
+  activeEditId = id;
+  // 全选文本，便于直接输入
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(range);
+  startCountdown(id, text, wrap);
+}
+
+// 启动 2 秒倒计时（每次输入重置）
+function startCountdown(id, text, wrap) {
+  if (editTimer) clearTimeout(editTimer);
+  wrap.innerHTML = '<div class="countdown"><i></i></div>';
+  // 输入时重置倒计时
+  const reset = () => { if (editTimer) clearTimeout(editTimer); startCountdown(id, text, wrap); };
+  text.removeEventListener('input', reset);
+  text.addEventListener('input', reset);
+  editTimer = setTimeout(() => finishEdit(id, text, wrap), 2000);
+}
+
+// 倒计时结束：校验并弹出确认修改弹窗
+function finishEdit(id, text, wrap) {
+  const m = convos.find(x => x.id === id);
+  if (!m) return;
+  const newText = text.textContent.trim();
+  const oldText = m.text;
+  // 文本无变化 → 直接退出编辑态
+  if (newText === oldText) { exitEdit(id); return; }
+  // 重新解析修改后的文本 → 全部账目（联动更新）
+  const items = parseItems(newText);
+  if (!items.length) {
+    // 修改后无金额 → 提示补充，随后回滚
+    confirmDialog({
+      title: '无法识别金额，请补充',
+      desc: '未在修改后的文本中识别到任何金额，无法生成账目。请补充数字后重试。',
+      danger: true, confirmText: '知道了', phoneId: 'phone',
+      onOk() { exitEdit(id, true); } // 回滚文本
+    });
+    return;
+  }
+  confirmEditDialog(m, oldText, newText, items, text, wrap);
+}
+
+// 确认修改弹窗：diff 对比 + 账目联动预览（确认 / 取消）
+// 说明：共享 confirmDialog 不支持 onCancel 回调，这里基于 openModal 自建，
+//       以便"取消时回滚文本"的完整闭环。
+function confirmEditDialog(m, oldText, newText, items, text, wrap) {
+  const mask = openModal(`
+    <div class="m-title">确认修改？</div>
+    <div class="diff-box">
+      <div class="d-row"><span class="d-label">原文</span><span class="d-old">${esc(oldText)}</span></div>
+      <div class="d-row"><span class="d-label">修改</span><span class="d-arrow">→</span><span class="d-new">${esc(newText)}</span></div>
+      <div class="d-row"><span class="d-label">账目</span><span class="d-old">${itemsSummary(m.items)}</span></div>
+      <div class="d-row"><span class="d-label">账目</span><span class="d-arrow">→</span><span class="d-new">${itemsSummary(items)}</span></div>
+    </div>
+    <div class="m-actions">
+      <button class="btn btn-ghost" data-act="cancel">取消</button>
+      <button class="btn btn-primary" data-act="ok">确认</button>
+    </div>`, 'phone');
+  mask.addEventListener('click', (e) => {
+    const act = e.target.getAttribute && e.target.getAttribute('data-act');
+    if (act === 'ok') {
+      closeModal(mask);
+      // 确认：更新对话文本 + 联动更新其下全部账目
+      m.text = newText;
+      m.items = items;
+      renderList(document.getElementById('searchInput').value.trim());
+      showToast('修改已生效', 'phone');
+    } else if (act === 'cancel') {
+      closeModal(mask);
+      // 取消：文本回滚
+      exitEdit(m.id, true);
+    }
+  });
+}
+
+// 退出编辑态（reRender=true 时重新渲染，用于回滚文本）
+function exitEdit(id, reRender) {
+  if (editTimer) { clearTimeout(editTimer); editTimer = null; }
+  const msg = document.querySelector(`.msg[data-id="${id}"]`);
+  if (msg) {
+    const text = msg.querySelector('.text');
+    const wrap = msg.querySelector('.cd-wrap');
+    if (text) text.contentEditable = 'false';
+    msg.classList.remove('editing');
+    if (wrap) wrap.innerHTML = '';
+  }
+  if (reRender) renderList(document.getElementById('searchInput').value.trim());
+  if (activeEditId === id) activeEditId = null;
+}
+
+/* ---------- 删除：确认后删除对话及其下全部账目（级联） ---------- */
+function delMsg(id) {
+  exitEdit(id, false); // 若该对话正在编辑，先退出
+  confirmDialog({
+    title: '删除对话？',
+    desc: '该对话及其下 <b>全部账目</b> 将一并删除，且不可恢复。',
+    danger: true, confirmText: '删除', phoneId: 'phone',
+    onOk() {
+      convos.splice(convos.findIndex(x => x.id === id), 1);
+      renderList(document.getElementById('searchInput').value.trim());
+      showToast('已删除', 'phone');
+    }
+  });
+}
+
+/* ---------- 初始化 ---------- */
+renderList('');
+</script>
+</body>
+</html>
