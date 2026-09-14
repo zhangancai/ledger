@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>听账 · 原型 V2</title>
+  <title>听账 · 原型 V3</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Zhi+Mang+Xing&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
@@ -12,16 +12,15 @@
 <body>
   <div class="stage">
     <aside class="intro">
-      <div class="tag">Prototype · 青绿定稿</div>
+      <div class="tag">Prototype · V3</div>
       <h1>听账</h1>
       <p>
-        按《需求 V1.4》与设计文档重做：语音对话为主路径、DeepSeek V4 Flash 解析、
-        账本/二级分类/互斥统计、设置 BYOK，以及无障碍支付确认横幅。
-        视觉为青绿清爽风；品牌「听账」使用志莽行书。
-        首页「按住说话」为单独通栏按钮（无侧键）。
+        默认语音记账，可切换文本输入；同一套智能解析理解内容并入账。
+        点击已入账信息可修改或删除。桌面小组件全宽两行：今日花费、剩余余额、周期内每日可花。
       </p>
       <div class="links" id="demoLinks">
         <button class="chip active" data-go="home">记账首页</button>
+        <button class="chip" data-go="widget">桌面小组件</button>
         <button class="chip" data-go="ledger">账本</button>
         <button class="chip" data-go="category">分类</button>
         <button class="chip" data-go="stats">统计</button>
@@ -38,7 +37,6 @@
         </div>
 
         <div class="app" id="app">
-          <!-- 无障碍捕获横幅 -->
           <div class="capture-banner" id="captureBanner">
             <div class="txt">
               <strong>检测到支付宝付款 ¥48.00</strong>
@@ -47,7 +45,7 @@
             <button type="button" id="captureConfirm">确认</button>
           </div>
 
-          <!-- ===== 首页：语音对话 ===== -->
+          <!-- ===== 首页：语音 / 文本 ===== -->
           <section class="page active" id="page-home" data-page="home">
             <header class="topbar">
               <div class="brand-block">
@@ -61,8 +59,8 @@
             </header>
 
             <div class="mode-switch" role="tablist">
-              <button type="button" class="active" data-mode="voice">语音模式</button>
-              <button type="button" data-mode="form">表单模式</button>
+              <button type="button" class="active" data-mode="voice">语音</button>
+              <button type="button" data-mode="text">文本</button>
             </div>
 
             <div class="chat-scroll" id="chatScroll">
@@ -70,9 +68,9 @@
 
               <div class="bubble user">
                 午餐花了三十五
-                <div class="meta">端上识别 · 可点按编辑</div>
+                <div class="meta">端上识别 · 语音</div>
               </div>
-              <div class="parse-card">
+              <div class="parse-card confirmed" data-id="tx-1" data-cat="餐饮 · 午餐 · 今天" data-amt="-35.00" data-type="expense" data-text="午餐花了三十五">
                 <div class="head">
                   <strong>已确认入账</strong>
                   <span class="badge">DeepSeek V4 Flash</span>
@@ -81,13 +79,14 @@
                   <span>餐饮 · 午餐 · 今天</span>
                   <span class="amt expense">-35.00</span>
                 </div>
+                <div class="tap-hint">点按可修改或删除</div>
               </div>
 
               <div class="bubble user">
                 工资收入八千，昨天打车三十五块五
-                <div class="meta">一条对话 · 两笔账目</div>
+                <div class="meta">一条对话 · 两笔账目 · 语音</div>
               </div>
-              <div class="parse-card">
+              <div class="parse-card" id="previewCard">
                 <div class="head">
                   <strong>解析预览 · 待确认</strong>
                   <span class="badge">DeepSeek V4 Flash</span>
@@ -113,40 +112,47 @@
                   <button type="button" class="hold-mic" id="holdMic">按住 说话记账</button>
                 </div>
               </div>
-              <div class="form-panel" id="formPanel">
-                <div class="type-toggle" id="typeToggle">
-                  <button type="button" class="on-expense" data-type="expense">支出</button>
-                  <button type="button" data-type="income">收入</button>
+              <div class="text-panel hide" id="textPanel">
+                <div class="text-bar">
+                  <input type="text" id="textInput" placeholder="例如：午餐花了三十五" autocomplete="off" />
+                  <button type="button" class="send-btn" id="textSend" aria-label="发送">发送</button>
                 </div>
-                <div class="form-grid" style="margin-top:10px">
-                  <div class="field full">
-                    <label>金额</label>
-                    <input type="number" placeholder="0.00" id="formAmount" />
-                  </div>
-                  <div class="field">
-                    <label>大类</label>
-                    <select>
-                      <option>餐饮</option>
-                      <option>交通</option>
-                      <option>购物</option>
-                      <option>收入</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>小类</label>
-                    <select>
-                      <option>午餐</option>
-                      <option>打车</option>
-                      <option>工资</option>
-                    </select>
-                  </div>
-                  <div class="field full">
-                    <label>备注</label>
-                    <input type="text" placeholder="可选，最多 100 字" />
-                  </div>
-                </div>
-                <button type="button" class="btn btn-primary" style="width:100%;margin-top:4px" id="formSave">保存（不生成对话）</button>
+                <div class="text-tip">文本同样走智能解析，确认后入账</div>
               </div>
+            </div>
+          </section>
+
+          <!-- ===== 桌面小组件预览 ===== -->
+          <section class="page" id="page-widget" data-page="widget">
+            <div class="homescreen" id="homeScreen">
+              <div class="hs-clock">
+                <div class="hs-time">9:41</div>
+                <div class="hs-date">9月14日 周一</div>
+              </div>
+
+              <div class="ledger-widget" id="ledgerWidget" aria-label="听账小组件">
+                <div class="lw-brand">听账</div>
+                <div class="lw-row lw-row-main">
+                  <div class="lw-cell">
+                    <div class="lw-k">今天花费</div>
+                    <div class="lw-v expense" id="wTodaySpend">¥128</div>
+                  </div>
+                  <div class="lw-divider"></div>
+                  <div class="lw-cell">
+                    <div class="lw-k">一共剩余</div>
+                    <div class="lw-v" id="wBalance">¥2,486</div>
+                  </div>
+                </div>
+                <div class="lw-row lw-row-daily">
+                  <div class="lw-daily-label">
+                    <span>每日可花</span>
+                    <span class="lw-period" id="wPeriod">至 10月11日 · 还剩 27 天</span>
+                  </div>
+                  <div class="lw-daily-value" id="wDaily">¥92</div>
+                </div>
+              </div>
+
+              <div class="hs-dock-hint">全宽 · 高度两行 · 点小组件进入听账</div>
             </div>
           </section>
 
@@ -160,7 +166,7 @@
               <div class="ledger-item">
                 <div>
                   <div class="name">默认账本</div>
-                  <div class="hint">余额 2,486 · 本月支出 1,280</div>
+                  <div class="hint">余额 2,486 · 本月支出 1,280 · 建于 9月1日</div>
                 </div>
                 <span class="tag-default">当前默认</span>
               </div>
@@ -179,7 +185,7 @@
                 <button type="button" class="btn btn-danger" style="padding:8px 10px">删除</button>
               </div>
               <p style="font-size:12px;color:var(--muted);line-height:1.6;padding:4px 2px">
-                至少保留一本。删除需二次确认，并级联删除该账本下对话与账目。余额 = 收入 − 支出，可为负。
+                小组件「每日可花」= 当前余额 ÷（今天 → 下月 11 日）剩余天数；周期自账本建立日起算展示。
               </p>
             </div>
           </section>
@@ -192,7 +198,7 @@
             </div>
             <div class="page-body">
               <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5">
-                全局二级分类（大类 → 小类），所有账本共用。语音只说小类时自动映射。
+                全局二级分类（大类 → 小类），所有账本共用。语音/文本只说小类时自动映射。
               </p>
               <div class="cat-group">
                 <div class="g-title"><span>餐饮</span><button type="button" class="btn btn-ghost" style="padding:4px 8px;font-size:12px">编辑</button></div>
@@ -318,7 +324,7 @@
                     <button type="button" class="btn btn-primary">保存</button>
                   </div>
                   <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
-                    语音转写文本将发送至 DeepSeek 云端解析；账本 / 账目 / 余额仅存本机，不上云。
+                    语音转写与文本输入均发送至 DeepSeek 解析；账本 / 账目 / 余额仅存本机。
                     无 Key 或失败时自动降级本地规则引擎。
                   </p>
                 </div>
@@ -336,7 +342,7 @@
                 <div class="setting-item">
                   <div>
                     <div class="t">确认后入账</div>
-                    <div class="d">推荐开启，降低误记（设计默认 confirm）</div>
+                    <div class="d">推荐开启，降低误记</div>
                   </div>
                   <button type="button" class="switch on" id="confirmSwitch"><i></i></button>
                 </div>
@@ -347,10 +353,17 @@
                 <h3>桌面</h3>
                 <div class="setting-item">
                   <div>
-                    <div class="t">动态数字图标</div>
-                    <div class="d">大数字今日消费 · 小数字余额 · 默认启用</div>
+                    <div class="t">记账小组件</div>
+                    <div class="d">全宽两行 · 今日花费 / 剩余 / 每日可花</div>
                   </div>
-                  <button type="button" class="btn btn-primary" style="padding:8px 10px;white-space:nowrap">固定到桌面</button>
+                  <button type="button" class="btn btn-primary" style="padding:8px 10px;white-space:nowrap" data-go="widget">预览</button>
+                </div>
+                <div class="setting-item">
+                  <div>
+                    <div class="t">动态数字图标</div>
+                    <div class="d">大数字今日消费 · 小数字余额</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost" style="padding:8px 10px;white-space:nowrap">固定到桌面</button>
                 </div>
               </div>
 
@@ -363,34 +376,56 @@
             </div>
           </section>
 
-          <!-- 底栏：首页自带 composer，其它页用 tabbar；首页也显示 tab 便于切换 -->
           <nav class="tabbar" id="tabbar">
             <button type="button" class="active" data-go="home"><span class="ico">记</span>记账</button>
+            <button type="button" data-go="widget"><span class="ico">件</span>组件</button>
             <button type="button" data-go="ledger"><span class="ico">本</span>账本</button>
-            <button type="button" data-go="category"><span class="ico">类</span>分类</button>
             <button type="button" data-go="stats"><span class="ico">统</span>统计</button>
             <button type="button" data-go="settings"><span class="ico">设</span>设置</button>
           </nav>
         </div>
 
-        <!-- 编辑确认弹层 -->
+        <!-- 已入账：操作菜单 -->
+        <div class="sheet-mask" id="actionSheet">
+          <div class="sheet">
+            <h3 id="actionTitle">餐饮 · 午餐 · 今天</h3>
+            <p id="actionAmt" class="action-amt expense">-35.00</p>
+            <div class="action-list">
+              <button type="button" class="action-item" id="actionEdit">修改这笔账</button>
+              <button type="button" class="action-item danger" id="actionDelete">删除这笔账</button>
+            </div>
+            <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px" id="actionCancel">取消</button>
+          </div>
+        </div>
+
+        <!-- 修改账目 -->
         <div class="sheet-mask" id="editSheet">
           <div class="sheet">
-            <h3>确认修改？</h3>
-            <p>倒计时结束后根据新文本重新解析。确认将替换该对话下全部账目。</p>
-            <div class="compare">
-              <div>
-                <div class="label">修改前</div>
-                午餐花了三十五<br /><strong style="color:var(--expense)">-35.00</strong>
-              </div>
-              <div>
-                <div class="label">修改后</div>
-                午餐花了四十五<br /><strong style="color:var(--expense)">-45.00</strong>
-              </div>
+            <h3>修改账目</h3>
+            <p>改完后重新解析文本，或直接改金额与分类。</p>
+            <div class="edit-fields">
+              <label>原始文本</label>
+              <input type="text" id="editText" />
+              <label>分类摘要</label>
+              <input type="text" id="editCat" />
+              <label>金额（支出为负，收入为正）</label>
+              <input type="number" id="editAmt" step="0.01" />
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
               <button type="button" class="btn btn-ghost" id="editCancel">取消</button>
-              <button type="button" class="btn btn-primary" id="editOk">确认修改</button>
+              <button type="button" class="btn btn-primary" id="editOk">保存修改</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 删除确认 -->
+        <div class="sheet-mask" id="deleteSheet">
+          <div class="sheet">
+            <h3>删除这笔账？</h3>
+            <p id="deleteHint">删除后不可恢复，余额将回滚。</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button type="button" class="btn btn-ghost" id="deleteCancel">取消</button>
+              <button type="button" class="btn btn-danger" id="deleteOk">确认删除</button>
             </div>
           </div>
         </div>
