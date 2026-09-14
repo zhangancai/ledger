@@ -81,7 +81,7 @@
   function appendDemoUtterance() {
     const user = document.createElement("div");
     user.className = "bubble user";
-    user.innerHTML = '买了瓶水花了三块<br /><div class="meta">端上识别 · 演示</div>';
+    user.innerHTML = '买了瓶水花了三块<br /><div class="meta">腾讯云识别 · 演示</div>';
 
     const card = document.createElement("div");
     card.className = "parse-card";

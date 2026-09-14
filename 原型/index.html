@@ -15,7 +15,7 @@
       <div class="tag">Prototype · 青绿定稿</div>
       <h1>听账</h1>
       <p>
-        按《需求 V1.4》与设计文档重做：语音对话为主路径、DeepSeek V4 Flash 解析、
+        按《需求 V1.5》与设计文档：语音对话为主路径、腾讯云 ASR + DeepSeek V4 Flash 解析、
         账本/二级分类/互斥统计、设置 BYOK，以及无障碍支付确认横幅。
         视觉为青绿清爽风；品牌「听账」使用志莽行书。
         首页「按住说话」为单独通栏按钮（无侧键）。
@@ -70,7 +70,7 @@
 
               <div class="bubble user">
                 午餐花了三十五
-                <div class="meta">端上识别 · 可点按编辑</div>
+                <div class="meta">腾讯云识别 · 可点按编辑</div>
               </div>
               <div class="parse-card">
                 <div class="head">
@@ -303,6 +303,28 @@
             </div>
             <div class="page-body">
               <div class="setting-block">
+                <h3>语音识别</h3>
+                <div class="card key-box">
+                  <div class="card-row">
+                    <div>
+                      <div class="t">腾讯云一句话识别</div>
+                      <div class="engine-status" style="margin-top:6px"><span class="dot-live"></span>高精度 · 主 ASR</div>
+                    </div>
+                    <span class="badge">BYOK</span>
+                  </div>
+                  <input type="text" placeholder="SecretId" value="AKID••••••••" />
+                  <input type="password" placeholder="SecretKey" value="••••••••••••" style="margin-top:8px" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                    <button type="button" class="btn btn-ghost">测试识别</button>
+                    <button type="button" class="btn btn-primary">保存</button>
+                  </div>
+                  <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
+                    默认高精度：语音音频发送至腾讯云。可切换「隐私模式」仅用端上识别。失败自动降级端上。
+                  </p>
+                </div>
+              </div>
+
+              <div class="setting-block">
                 <h3>智能解析</h3>
                 <div class="card key-box">
                   <div class="card-row">
@@ -318,7 +340,7 @@
                     <button type="button" class="btn btn-primary">保存</button>
                   </div>
                   <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
-                    语音转写文本将发送至 DeepSeek 云端解析；账本 / 账目 / 余额仅存本机，不上云。
+                    转写文本将发送至 DeepSeek 云端解析；账本 / 账目 / 余额仅存本机，不上云。
                     无 Key 或失败时自动降级本地规则引擎。
                   </p>
                 </div>
