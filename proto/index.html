@@ -15,7 +15,7 @@
       <div class="tag">Prototype · V3</div>
       <h1>听账</h1>
       <p>
-        默认语音记账，可切换文本输入；同一套智能解析理解内容并入账。
+        默认语音记账（腾讯云 ASR 主路径），可切换文本输入；同一套 DeepSeek 智能解析理解内容并入账。
         点击已入账信息可修改或删除。桌面小组件全宽两行：今日花费、剩余余额、周期内每日可花。
       </p>
       <div class="links" id="demoLinks">
@@ -68,7 +68,7 @@
 
               <div class="bubble user">
                 午餐花了三十五
-                <div class="meta">端上识别 · 语音</div>
+                <div class="meta">腾讯云识别 · 语音</div>
               </div>
               <div class="parse-card confirmed" data-id="tx-1" data-cat="餐饮 · 午餐 · 今天" data-amt="-35.00" data-type="expense" data-text="午餐花了三十五">
                 <div class="head">
@@ -309,6 +309,28 @@
             </div>
             <div class="page-body">
               <div class="setting-block">
+                <h3>语音识别</h3>
+                <div class="card key-box">
+                  <div class="card-row">
+                    <div>
+                      <div class="t">腾讯云一句话识别</div>
+                      <div class="engine-status" style="margin-top:6px"><span class="dot-live"></span>高精度 · 主 ASR</div>
+                    </div>
+                    <span class="badge">BYOK</span>
+                  </div>
+                  <input type="text" placeholder="SecretId" value="AKID••••••••" />
+                  <input type="password" placeholder="SecretKey" value="••••••••••••" style="margin-top:8px" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                    <button type="button" class="btn btn-ghost">测试识别</button>
+                    <button type="button" class="btn btn-primary">保存</button>
+                  </div>
+                  <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
+                    默认高精度：语音音频发送至腾讯云。可切换「隐私模式」仅用端上识别。失败自动降级端上。
+                  </p>
+                </div>
+              </div>
+
+              <div class="setting-block">
                 <h3>智能解析</h3>
                 <div class="card key-box">
                   <div class="card-row">
@@ -324,7 +346,7 @@
                     <button type="button" class="btn btn-primary">保存</button>
                   </div>
                   <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5">
-                    语音转写与文本输入均发送至 DeepSeek 解析；账本 / 账目 / 余额仅存本机。
+                    转写文本与文本输入均发送至 DeepSeek 解析；账本 / 账目 / 余额仅存本机，不上云。
                     无 Key 或失败时自动降级本地规则引擎。
                   </p>
                 </div>

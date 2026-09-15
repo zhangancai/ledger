@@ -127,7 +127,7 @@
   function appendParsed(text, source, offline) {
     const user = document.createElement("div");
     user.className = "bubble user";
-    user.innerHTML = `${escapeHtml(text)}<div class="meta">${offline ? "端上识别 · " : ""}${source}</div>`;
+    user.innerHTML = `${escapeHtml(text)}<div class="meta">${offline ? "端上识别 · " : "腾讯云识别 · "}${source}</div>`;
 
     const parsed = roughParse(text);
     const card = document.createElement("div");
