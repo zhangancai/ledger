@@ -701,6 +701,7 @@
     const s = await LedgerStore.getSettings();
     const paths = LedgerBridge.getPaths();
     const ver = LedgerBridge.getWwwVersion();
+    const appVer = LedgerBridge.getAppVersion() || {};
     const models = s.cachedDeepseekModels || [];
     const selected = s.deepseekModelId || 'deepseek-chat';
     let modelOptions = '';
@@ -738,7 +739,7 @@
       '<div class="row-between" style="margin-top:8px"><span>捕获开关</span><button type="button" class="btn btn-ghost" id="togCapture" style="padding:6px 10px;flex:0">切换</button></div>' +
       '<div class="parse-actions" style="margin-top:10px"><button type="button" class="btn btn-ghost" id="fakePay">模拟支付页</button></div></div>' +
       '<div class="settings-card highlight"><div style="font-weight:600;margin-bottom:8px">检查更新 www</div>' +
-      '<p class="hint">远程私有仓库需填写 GitHub Token（repo 权限），否则会 404</p>' +
+      '<p class="hint">日常界面/逻辑走这里，无需重装 APK。私有仓库需 Token。</p>' +
       field('当前版本', 'wwwVer', ver) +
       '<label class="field"><span>GitHub Token（私有仓库必填）</span>' +
       '<input id="ghToken" type="password" value="' +
@@ -756,6 +757,16 @@
       '<div class="parse-actions" style="margin-top:8px">' +
       '<button type="button" class="btn btn-ghost" id="forceUpdate" style="flex:1">强制重新下载</button></div>' +
       '<p class="hint" id="updateHint" style="margin-top:8px">若显示「已是最新」但界面没变：点强制重新下载，或对比下方本地/远程版本号。</p></div>' +
+      '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">检查更新 APK（壳）</div>' +
+      '<p class="hint">仅 Bridge / 无障碍 / 小组件等原生能力变更时才需要。日常用上面的 www 更新即可。</p>' +
+      '<div class="hint" style="margin-bottom:8px">本机壳：' +
+      escapeHtml(String(appVer.versionName || '?')) +
+      '（code ' +
+      escapeHtml(String(appVer.versionCode || 0)) +
+      '）</div>' +
+      '<div class="parse-actions">' +
+      '<button type="button" class="btn btn-primary" id="checkApk" style="flex:1">检查更新 APK</button></div>' +
+      '<p class="hint" id="apkHint" style="margin-top:8px">远程 version.json 里配置 apkUrl / apkVersionCode 后可下载安装。</p></div>' +
       '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">路径</div>' +
       '<div class="hint mono">' +
       escapeHtml(paths.www || '') +
@@ -791,6 +802,7 @@
     $('#goCats').onclick = () => go('categories');
     $('#checkUpdate').onclick = () => checkWwwUpdate(false);
     $('#forceUpdate').onclick = () => checkWwwUpdate(true);
+    $('#checkApk').onclick = () => checkApkUpdate();
   }
 
   async function saveDeepseekSettings() {
@@ -908,6 +920,75 @@
         version: remote.version,
         authToken: token,
       });
+    } catch (e) {
+      if (hint) hint.textContent = '检查失败：' + (e.message || e);
+      toast('检查失败：' + (e.message || e));
+    }
+  }
+
+  /** 检查并下载安装壳 APK（低频） */
+  async function checkApkUpdate() {
+    const hint = $('#apkHint');
+    const s = await LedgerStore.getSettings();
+    const url =
+      ($('#manifestUrl') && $('#manifestUrl').value.trim()) ||
+      s.updateManifestUrl ||
+      'https://raw.githubusercontent.com/zhangancai/ledger/v2/www/version.json';
+    const token = ($('#ghToken') && $('#ghToken').value.trim()) || s.githubToken || '';
+    const local = LedgerBridge.getAppVersion() || {};
+    const localCode = Number(local.versionCode || 0);
+    if (hint) hint.textContent = '正在检查壳版本…';
+    try {
+      const headers = { Accept: 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const resp = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), {
+        headers: headers,
+        cache: 'no-store',
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const remote = await resp.json();
+      const remoteCode = Number(remote.apkVersionCode || 0);
+      const apkUrl = (remote.apkUrl || '').trim();
+      if (hint) {
+        hint.textContent =
+          '本机 code ' +
+          localCode +
+          ' · 远程 code ' +
+          remoteCode +
+          (remote.apkVersionName ? '（' + remote.apkVersionName + '）' : '');
+      }
+      if (!remoteCode || !apkUrl) {
+        toast('远程未配置 apkUrl / apkVersionCode，暂无壳更新包');
+        if (hint) {
+          hint.textContent =
+            (hint.textContent || '') +
+            ' · 请在 GitHub Release 上传 APK，并把直链写入 version.json 的 apkUrl';
+        }
+        return;
+      }
+      if (remoteCode <= localCode) {
+        toast('壳已是最新（code ' + localCode + '）');
+        return;
+      }
+      if (hint) hint.textContent = '发现新壳 ' + remote.apkVersionName + '，下载中…';
+      toast('开始下载 APK…');
+      window.__onApkUpdateResult = function (raw) {
+        let r;
+        try {
+          r = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (typeof r === 'string') r = JSON.parse(r);
+        } catch (_) {
+          r = { ok: false, message: String(raw) };
+        }
+        if (r.ok) {
+          if (hint) hint.textContent = r.message || '已拉起安装';
+          toast(r.message || '请按系统提示安装');
+        } else {
+          if (hint) hint.textContent = '失败：' + (r.message || '');
+          toast(r.message || 'APK 更新失败');
+        }
+      };
+      LedgerBridge.updateApkFromUrl({ apkUrl: apkUrl });
     } catch (e) {
       if (hint) hint.textContent = '检查失败：' + (e.message || e);
       toast('检查失败：' + (e.message || e));

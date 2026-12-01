@@ -111,6 +111,14 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    fun notifyApkUpdate(resultJson: String) {
+        val q = JSONObject.quote(resultJson)
+        webView.evaluateJavascript(
+            "window.__onApkUpdateResult && window.__onApkUpdateResult($q)",
+            null,
+        )
+    }
+
     private fun loadWww(www: File) {
         // 避免热更新后仍用旧 JS 缓存
         webView.clearCache(true)

@@ -1,5 +1,8 @@
 {
-  "version": "2.0.5",
+  "version": "2.0.6",
   "zipUrl": "https://api.github.com/repos/zhangancai/ledger/zipball/v2",
-  "wwwSubdir": ""
+  "wwwSubdir": "",
+  "apkVersionCode": 201,
+  "apkVersionName": "2.0.1",
+  "apkUrl": ""
 }

@@ -1,0 +1,57 @@
+/* 听账 × Pico：青绿主题与布局覆盖（功能层仍用原 class） */
+:root,
+[data-theme="light"] {
+  --pico-font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --pico-background-color: #f3f7f4;
+  --pico-color: #15231e;
+  --pico-muted-color: #6b7c74;
+  --pico-primary: #0f6b56;
+  --pico-primary-background: #0f6b56;
+  --pico-primary-hover: #1a8f72;
+  --pico-primary-hover-background: #1a8f72;
+  --pico-primary-focus: rgba(15, 107, 86, 0.25);
+  --pico-primary-inverse: #fff;
+  --pico-form-element-background-color: #fff;
+  --pico-card-background-color: rgba(255, 255, 255, 0.92);
+  --pico-card-sectioning-background-color: rgba(255, 255, 255, 0.92);
+  --pico-border-radius: 1rem;
+  --pico-form-element-spacing-vertical: 0.65rem;
+  --pico-form-element-spacing-horizontal: 0.9rem;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 10% -20%, #c9e4d8 0%, transparent 55%),
+    radial-gradient(700px 380px at 100% 0%, #e7efe4 0%, transparent 50%),
+    linear-gradient(165deg, #dfece6, #f3f7f4 55%, #eef3ef);
+}
+
+/* Pico 默认把 button/input 撑得很满，记账 App 用自有组件为主 */
+body > main,
+#app {
+  --pico-font-size: 15px;
+}
+
+#app button,
+#app input,
+#app select,
+#app textarea {
+  margin-bottom: 0;
+}
+
+#app .btn,
+#app .send-btn,
+#app .tabbar button,
+#app .seg button,
+#app .filter-row button,
+#app .cat-chip,
+#app .cat-chip-del,
+#app .mode-toggle,
+#app .hold-mic {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

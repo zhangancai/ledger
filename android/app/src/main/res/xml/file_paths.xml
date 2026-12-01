@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- APK 下载缓存：应用私有 cache -->
+    <cache-path name="apk_cache" path="apk/" />
+    <external-cache-path name="apk_ext_cache" path="apk/" />
+</paths>

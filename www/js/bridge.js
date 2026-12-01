@@ -116,6 +116,28 @@
       if (hasNative) native.openFakePayment(String(amount), String(merchant));
       else Bridge.toast('模拟支付仅原生可用');
     },
+
+    /** 壳 APK 版本 { versionCode, versionName } */
+    getAppVersion() {
+      if (!hasNative) return { versionCode: 0, versionName: 'browser' };
+      try {
+        return JSON.parse(native.getAppVersion() || '{}');
+      } catch (_) {
+        return { versionCode: 0, versionName: '?' };
+      }
+    },
+
+    /** 下载并拉起安装；结果走 window.__onApkUpdateResult */
+    updateApkFromUrl(payload) {
+      if (!hasNative) {
+        Bridge.toast('浏览器模式无法安装 APK');
+        if (typeof global.__onApkUpdateResult === 'function') {
+          global.__onApkUpdateResult(JSON.stringify({ ok: false, message: '无原生壳' }));
+        }
+        return;
+      }
+      native.updateApkFromUrl(JSON.stringify(payload || {}));
+    },
   };
 
   global.LedgerBridge = Bridge;

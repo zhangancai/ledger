@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.tingzhang.ledger.payment.FakePaymentActivity
 import com.tingzhang.ledger.payment.PaymentCaptureStore
+import com.tingzhang.ledger.storage.ApkUpdater
 import com.tingzhang.ledger.storage.LedgerPaths
 import com.tingzhang.ledger.storage.WwwUpdater
 import com.tingzhang.ledger.widget.LedgerWidgetProvider
@@ -171,6 +172,61 @@ class LedgerJsBridge(
     @JavascriptInterface
     fun reloadWebView() {
         main.post { reloadWebView.invoke() }
+    }
+
+    /** 返回当前壳 APK 版本：{ versionCode, versionName } */
+    @JavascriptInterface
+    fun getAppVersion(): String {
+        return try {
+            val pm = activity.packageManager
+            val info = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                pm.getPackageInfo(
+                    activity.packageName,
+                    android.content.pm.PackageManager.PackageInfoFlags.of(0),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(activity.packageName, 0)
+            }
+            val code = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                info.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                info.versionCode.toLong()
+            }
+            JSONObject()
+                .put("versionCode", code)
+                .put("versionName", info.versionName ?: "")
+                .toString()
+        } catch (t: Throwable) {
+            JSONObject()
+                .put("versionCode", 0)
+                .put("versionName", "?")
+                .put("message", t.message ?: "")
+                .toString()
+        }
+    }
+
+    /**
+     * 异步下载并安装 APK。完成后回调 window.__onApkUpdateResult
+     * 入参 JSON：{ apkUrl }
+     */
+    @JavascriptInterface
+    fun updateApkFromUrl(json: String) {
+        io.execute {
+            val result = try {
+                val o = JSONObject(json)
+                val apkUrl = o.getString("apkUrl")
+                val r = ApkUpdater.downloadAndInstall(activity, apkUrl)
+                JSONObject().put("ok", r.ok).put("message", r.message).toString()
+            } catch (t: Throwable) {
+                JSONObject().put("ok", false).put("message", t.message ?: "失败").toString()
+            }
+            main.post {
+                (activity as? com.tingzhang.ledger.MainActivity)
+                    ?.notifyApkUpdate(result)
+            }
+        }
     }
 
     @JavascriptInterface
