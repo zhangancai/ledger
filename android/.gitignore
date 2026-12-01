@@ -1,0 +1,11 @@
+/.gradle/
+/build/
+/app/build/
+/captures/
+/local.properties
+.cxx/
+
+# Remember to never publicly share your keystore.
+key.properties
+**/*.keystore
+**/*.jks

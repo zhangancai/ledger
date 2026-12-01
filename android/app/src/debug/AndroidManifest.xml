@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <application>
+        <activity
+            android:name=".payment.FakePaymentActivity"
+            android:exported="true"
+            android:label="模拟支付成功"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

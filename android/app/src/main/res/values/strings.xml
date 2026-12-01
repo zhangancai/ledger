@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">听账</string>
+    <string name="accessibility_service_description">仅用于在支付成功页读取金额与商家，以便自动记账。不会读取密码、验证码或聊天内容。可随时在系统设置中关闭。</string>
+    <string name="payment_notification_channel">支付捕获</string>
+    <string name="payment_notification_title">检测到支付</string>
+    <string name="widget_description">今日花费、剩余余额与每日可花</string>
+    <string name="widget_label">听账</string>
+</resources>

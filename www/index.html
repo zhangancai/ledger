@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>听账 2.0</title>
+  <link rel="stylesheet" href="./css/app-mobile.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="capture-banner" id="captureBanner">
+      <div class="txt">
+        <strong id="captureTitle">检测到支付</strong>
+        <span id="captureSub"></span>
+      </div>
+      <button type="button" id="captureConfirm">确认</button>
+      <button type="button" id="captureBind" class="btn-ghost" style="background:#fff;margin-left:0">维护</button>
+    </div>
+    <div class="auto-toast" id="autoToast"></div>
+
+    <section class="page active" id="page-home" data-page="home"></section>
+    <section class="page" id="page-ledgers" data-page="ledgers"></section>
+    <section class="page" id="page-categories" data-page="categories"></section>
+    <section class="page" id="page-merchants" data-page="merchants"></section>
+    <section class="page" id="page-stats" data-page="stats"></section>
+    <section class="page" id="page-txnlist" data-page="txnlist"></section>
+    <section class="page" id="page-settings" data-page="settings"></section>
+
+    <div class="sheet" id="sheet">
+      <div class="sheet-card" id="sheetBody"></div>
+    </div>
+
+    <nav class="tabbar" id="tabbar">
+      <button type="button" class="active" data-go="home"><i>记</i><span>记账</span></button>
+      <button type="button" data-go="ledgers"><i>本</i><span>账本</span></button>
+      <button type="button" data-go="merchants"><i>商</i><span>商家</span></button>
+      <button type="button" data-go="stats"><i>统</i><span>统计</span></button>
+      <button type="button" data-go="settings"><i>设</i><span>设置</span></button>
+    </nav>
+  </div>
+
+  <script src="./js/bridge.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/network/deepseek.js"></script>
+  <script src="./js/parser/rule.js"></script>
+  <script src="./js/parser/dispatcher.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
