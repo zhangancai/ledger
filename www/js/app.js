@@ -652,8 +652,12 @@
       '<div class="row-between" style="margin-top:8px"><span>捕获开关</span><button type="button" class="btn btn-ghost" id="togCapture" style="padding:6px 10px;flex:0">切换</button></div>' +
       '<div class="parse-actions" style="margin-top:10px"><button type="button" class="btn btn-ghost" id="fakePay">模拟支付页</button></div></div>' +
       '<div class="settings-card highlight"><div style="font-weight:600;margin-bottom:8px">检查更新 www</div>' +
-      '<p class="hint">远程 github.com/zhangancai/ledger · 分支 v2</p>' +
+      '<p class="hint">远程私有仓库需填写 GitHub Token（repo 权限），否则会 404</p>' +
       field('当前版本', 'wwwVer', ver) +
+      '<label class="field"><span>GitHub Token（私有仓库必填）</span>' +
+      '<input id="ghToken" type="password" value="' +
+      escapeAttr(s.githubToken || '') +
+      '" autocomplete="off" /></label>' +
       field(
         'updateManifestUrl',
         'manifestUrl',
@@ -663,7 +667,7 @@
       '<div class="parse-actions" style="margin-top:10px">' +
       '<button type="button" class="btn btn-ghost" id="reloadPage">重新加载</button>' +
       '<button type="button" class="btn btn-primary" id="checkUpdate">检查更新 www</button></div>' +
-      '<p class="hint" id="updateHint" style="margin-top:8px">需先把 v2 推到 GitHub；404 通常是远程还没有该文件。</p></div>' +
+      '<p class="hint" id="updateHint" style="margin-top:8px">Token 仅存本机。也可把仓库改为 Public 后不用 Token。</p></div>' +
       '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">路径</div>' +
       '<div class="hint mono">' +
       escapeHtml(paths.www || '') +
@@ -759,14 +763,20 @@
     const url =
       ($('#manifestUrl') && $('#manifestUrl').value.trim()) ||
       s.updateManifestUrl;
+    const token = ($('#ghToken') && $('#ghToken').value.trim()) || s.githubToken || '';
     s.updateManifestUrl = url;
+    s.githubToken = token;
     await LedgerStore.saveSettings(s);
     if (hint) hint.textContent = '正在检查…';
     try {
-      const resp = await fetch(url + '?t=' + Date.now());
+      const headers = { Accept: 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const resp = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), {
+        headers: headers,
+      });
       if (resp.status === 404) {
         throw new Error(
-          '404：远程还没有该文件。请确认已 git push origin v2，且地址指向 .../v2/www/version.json',
+          '404：私有仓库未带 Token，或远程无该文件。请填 GitHub Token，或把仓库改为 Public',
         );
       }
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -800,6 +810,7 @@
         zipUrl: remote.zipUrl,
         wwwSubdir: remote.wwwSubdir || '',
         version: remote.version,
+        authToken: token,
       });
     } catch (e) {
       if (hint) hint.textContent = '检查失败：' + (e.message || e);

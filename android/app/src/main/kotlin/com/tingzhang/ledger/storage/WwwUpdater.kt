@@ -22,12 +22,13 @@ object WwwUpdater {
         context: Context,
         zipUrl: String,
         wwwSubdirHint: String? = null,
+        authToken: String? = null,
     ): Result {
         return try {
             val tmpDir = File(context.cacheDir, "www_update_${System.currentTimeMillis()}")
             tmpDir.mkdirs()
             val zipFile = File(tmpDir, "update.zip")
-            download(zipUrl, zipFile)
+            download(zipUrl, zipFile, authToken)
             val unzipRoot = File(tmpDir, "unzipped")
             unzipRoot.mkdirs()
             unzip(zipFile, unzipRoot)
@@ -40,9 +41,7 @@ object WwwUpdater {
             if (!File(staging, "index.html").exists()) {
                 return Result(false, "新包缺少 index.html，已取消")
             }
-            val backup = File(tmpDir, "backup_www")
             if (target.exists()) {
-                copyDir(target, backup)
                 deleteRecursive(target)
             }
             copyDir(staging, target)
@@ -54,12 +53,27 @@ object WwwUpdater {
         }
     }
 
-    private fun download(urlStr: String, dest: File) {
+    private fun download(urlStr: String, dest: File, authToken: String?) {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20000
-            readTimeout = 60000
+            readTimeout = 120000
             instanceFollowRedirects = true
             requestMethod = "GET"
+            setRequestProperty("Accept", "application/octet-stream, application/zip, */*")
+            if (!authToken.isNullOrBlank()) {
+                // 私有仓库：GitHub PAT
+                setRequestProperty("Authorization", "Bearer ${authToken.trim()}")
+            }
+        }
+        val code = conn.responseCode
+        if (code !in 200..299) {
+            val err = try {
+                conn.errorStream?.bufferedReader()?.readText()
+            } catch (_: Exception) {
+                null
+            }
+            conn.disconnect()
+            throw IllegalStateException("下载失败 HTTP $code ${err?.take(120) ?: ""}".trim())
         }
         conn.inputStream.use { input ->
             FileOutputStream(dest).use { output ->

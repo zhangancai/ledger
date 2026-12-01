@@ -64,8 +64,10 @@
         this.saveJson(FILES.settings, {
           deepseekApiKey: '',
           deepseekModelId: 'deepseek-chat',
+          cachedDeepseekModels: [],
           updateManifestUrl:
             'https://raw.githubusercontent.com/zhangancai/ledger/v2/www/version.json',
+          githubToken: '',
           captureEnabled: true,
         });
       }

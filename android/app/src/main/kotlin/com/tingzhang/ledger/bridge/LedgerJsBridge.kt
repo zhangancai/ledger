@@ -135,7 +135,7 @@ class LedgerJsBridge(
 
     /**
      * 异步更新 www。完成后通过 evaluateJavascript 回调 window.__onWwwUpdateResult
-     * 入参 JSON：{ zipUrl, wwwSubdir?, version? }
+     * 入参 JSON：{ zipUrl, wwwSubdir?, version?, authToken? }
      */
     @JavascriptInterface
     fun updateWwwFromUrl(json: String) {
@@ -146,7 +146,13 @@ class LedgerJsBridge(
                 val subRaw = o.optString("wwwSubdir", "")
                 val sub = if (subRaw.isBlank()) null else subRaw
                 val version = o.optString("version", "")
-                val r = WwwUpdater.updateFromZipUrl(activity, zipUrl, sub)
+                val token = o.optString("authToken", "")
+                val r = WwwUpdater.updateFromZipUrl(
+                    activity,
+                    zipUrl,
+                    sub,
+                    if (token.isBlank()) null else token,
+                )
                 if (r.ok && version.isNotBlank()) {
                     File(LedgerPaths.dataDir(activity), "www_version.txt")
                         .writeText(version, Charsets.UTF_8)
