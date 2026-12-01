@@ -1,4 +1,13 @@
 /* 听账 2.0 · 应用布局 */
+/* 与小组件同一份志莽行书（android res/font/zhimangxing_regular.ttf） */
+@font-face {
+  font-family: "Zhi Mang Xing";
+  src: url("../fonts/ZhiMangXing-Brand.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --ink: #15231e;
   --ink-soft: #3d4f47;
@@ -55,12 +64,14 @@ button { border: 0; background: none; cursor: pointer; }
   gap: 12px;
 }
 
+/* 与小组件 renderBrandLogo 一致：30dp、#0F6B56、字距 0.02 */
 .brand {
   font-family: var(--font-brand);
-  font-size: 36px;
-  color: var(--accent);
+  font-size: 30px;
+  color: #0f6b56;
   line-height: 1;
   letter-spacing: 0.02em;
+  font-weight: 400;
 }
 .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
