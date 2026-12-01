@@ -1,4 +1,4 @@
-/* 听账 × Pico：只用其字体/底色变量；按钮与布局完全交给 app-mobile */
+/* 听账 × Pico：只用字体/底色；不强制改按钮颜色（交给 app-mobile） */
 :root,
 [data-theme="light"] {
   --pico-font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -25,40 +25,25 @@ html, body {
 }
 
 /**
- * Pico classless 会把所有 button 做成「整宽主色按钮」。
- * 在 #app 内彻底打回普通按钮，再由 .btn / .tabbar 等自己管样式。
+ * 只挡 Pico「整宽」布局，不要用 !important 清掉底色/边框，
+ * 否则会盖过后面的 .btn-primary / .btn-ghost。
  */
 #app button,
 #app input[type="submit"],
 #app input[type="button"],
 #app input[type="reset"] {
-  width: auto !important;
-  max-width: none !important;
-  margin: 0 !important;
-  margin-bottom: 0 !important;
-  display: inline-flex !important;
+  width: auto;
+  max-width: none;
+  margin-bottom: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-direction: row !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  color: inherit !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  font-size: inherit !important;
-  font-weight: inherit !important;
-  line-height: inherit !important;
-  text-align: center !important;
-  box-shadow: none !important;
-  --background-color: transparent;
-  --color: inherit;
-  --border-color: transparent;
+  box-sizing: border-box;
 }
 
 #app input:not([type="checkbox"]):not([type="radio"]),
 #app select,
 #app textarea {
-  margin-bottom: 0 !important;
+  margin-bottom: 0;
   width: 100%;
 }
