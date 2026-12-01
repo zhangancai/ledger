@@ -112,8 +112,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadWww(www: File) {
+        // 避免热更新后仍用旧 JS 缓存
+        webView.clearCache(true)
         val index = File(www, "index.html")
-        webView.loadUrl("file://${index.absolutePath}")
+        val uri = "file://${index.absolutePath}?t=${System.currentTimeMillis()}"
+        webView.loadUrl(uri)
     }
 
     private fun handleIntent(intent: Intent?) {

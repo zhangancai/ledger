@@ -753,7 +753,9 @@
       '<div class="parse-actions" style="margin-top:10px">' +
       '<button type="button" class="btn btn-ghost" id="reloadPage">重新加载</button>' +
       '<button type="button" class="btn btn-primary" id="checkUpdate">检查更新 www</button></div>' +
-      '<p class="hint" id="updateHint" style="margin-top:8px">Token 仅存本机。也可把仓库改为 Public 后不用 Token。</p></div>' +
+      '<div class="parse-actions" style="margin-top:8px">' +
+      '<button type="button" class="btn btn-ghost" id="forceUpdate" style="flex:1">强制重新下载</button></div>' +
+      '<p class="hint" id="updateHint" style="margin-top:8px">若显示「已是最新」但界面没变：点强制重新下载，或对比下方本地/远程版本号。</p></div>' +
       '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">路径</div>' +
       '<div class="hint mono">' +
       escapeHtml(paths.www || '') +
@@ -787,7 +789,8 @@
       LedgerBridge.openFakePayment('40.00', '闪动科技');
     $('#reloadPage').onclick = () => LedgerBridge.reloadWebView();
     $('#goCats').onclick = () => go('categories');
-    $('#checkUpdate').onclick = checkWwwUpdate;
+    $('#checkUpdate').onclick = () => checkWwwUpdate(false);
+    $('#forceUpdate').onclick = () => checkWwwUpdate(true);
   }
 
   async function saveDeepseekSettings() {
@@ -843,7 +846,7 @@
     }
   }
 
-  async function checkWwwUpdate() {
+  async function checkWwwUpdate(force) {
     const hint = $('#updateHint');
     const s = await LedgerStore.getSettings();
     const url =
@@ -853,12 +856,13 @@
     s.updateManifestUrl = url;
     s.githubToken = token;
     await LedgerStore.saveSettings(s);
-    if (hint) hint.textContent = '正在检查…';
+    if (hint) hint.textContent = force ? '强制下载中…' : '正在检查…';
     try {
       const headers = { Accept: 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
       const resp = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), {
         headers: headers,
+        cache: 'no-store',
       });
       if (resp.status === 404) {
         throw new Error(
@@ -868,12 +872,18 @@
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const remote = await resp.json();
       const local = LedgerBridge.getWwwVersion();
-      if (String(remote.version) === String(local)) {
-        if (hint) hint.textContent = '已是最新 ' + local;
-        toast('www 已是最新');
+      if (hint) {
+        hint.textContent =
+          '本地 ' + local + ' · 远程 ' + remote.version + (force ? ' · 强制下载' : '');
+      }
+      if (!force && String(remote.version) === String(local)) {
+        toast('版本号相同（' + local + '），界面若未变请点「强制重新下载」');
         return;
       }
-      if (hint) hint.textContent = '发现 ' + remote.version + '，下载中…';
+      if (hint) {
+        hint.textContent =
+          '本地 ' + local + ' → 远程 ' + remote.version + '，下载中…';
+      }
       window.__onWwwUpdateResult = function (raw) {
         let r;
         try {
