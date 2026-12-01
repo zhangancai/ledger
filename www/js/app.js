@@ -372,7 +372,7 @@
     );
     let html =
       '<div class="page-head"><h2>商家维护</h2></div><div class="page-body">' +
-      '<p class="hint">识别过的商家。已维护：同名下次直接按分类入账（全字匹配）。</p>';
+      '<p class="hint">仅支付捕获到的商家会进入本列表；文本记账不会加入。已维护：同名下次直接按分类入账。</p>';
     if (!list.length) html += '<div class="empty">暂无商家，支付捕获后会出现在这里</div>';
     for (const m of list) {
       const ok = m.major && m.minor;
@@ -389,17 +389,39 @@
           : '<span class="tag-wait">待维护</span>') +
         '<button type="button" class="btn btn-primary" data-m="' +
         escapeAttr(m.name) +
-        '" style="padding:8px 10px;flex:0">设置</button></div>';
+        '" style="padding:8px 10px;flex:0">设置</button>' +
+        '<button type="button" class="btn btn-danger" data-del-m="' +
+        escapeAttr(m.name) +
+        '" style="padding:8px 10px;flex:0">删除</button></div>';
     }
     html += '</div>';
     pages.merchants.innerHTML = html;
     pages.merchants.querySelectorAll('[data-m]').forEach((el) => {
       el.onclick = () => editMerchant(el.getAttribute('data-m'));
     });
+    pages.merchants.querySelectorAll('[data-del-m]').forEach((el) => {
+      el.onclick = () => deleteMerchantConfirm(el.getAttribute('data-del-m'));
+    });
+  }
+
+  async function deleteMerchantConfirm(name) {
+    if (!confirm('删除商家「' + name + '」？删除后下次捕获需重新设置分类。')) return;
+    await LedgerStore.deleteMerchant(name);
+    toast('已删除');
+    if (state.page === 'merchants') renderMerchants();
+    else render();
   }
 
   async function editMerchant(name) {
-    const row = await LedgerStore.findMerchantExact(name);
+    // 只允许维护已在捕获列表中的商家；若不存在（异常）则仅支付场景可新建
+    let row = await LedgerStore.findMerchantExact(name);
+    if (!row && state.pendingPayment && state.pendingPayment.merchant === name) {
+      row = await LedgerStore.upsertMerchant(name, {});
+    }
+    if (!row) {
+      toast('仅支付捕获的商家可维护');
+      return;
+    }
     const sheet = $('#sheet');
     const body = $('#sheetBody');
     body.innerHTML =
@@ -408,10 +430,16 @@
       '</p>' +
       field('大类', 'mMajor', (row && row.major) || '') +
       field('小类', 'mMinor', (row && row.minor) || '') +
-      '<div class="parse-actions"><button type="button" class="btn btn-ghost" id="mCancel">取消</button>' +
+      '<div class="parse-actions">' +
+      '<button type="button" class="btn btn-danger" id="mDel">删除</button>' +
+      '<button type="button" class="btn btn-ghost" id="mCancel">取消</button>' +
       '<button type="button" class="btn btn-primary" id="mSave">保存</button></div>';
     sheet.classList.add('show');
     $('#mCancel').onclick = () => sheet.classList.remove('show');
+    $('#mDel').onclick = async () => {
+      sheet.classList.remove('show');
+      await deleteMerchantConfirm(name);
+    };
     $('#mSave').onclick = async () => {
       const major = $('#mMajor').value.trim();
       const minor = $('#mMinor').value.trim();

@@ -231,6 +231,10 @@
       return this.loadJson(FILES.merchants, []);
     },
 
+    /**
+     * 仅支付捕获链路调用。新建时标记 source=accessibility。
+     * 文本记账不要调用本方法。
+     */
     async upsertMerchant(name, patch) {
       const n = String(name || '').trim();
       if (!n) return null;
@@ -238,13 +242,31 @@
       let row = list.find((e) => e.name === n);
       const now = new Date().toISOString();
       if (!row) {
-        row = { name: n, major: '', minor: '', updatedAt: now, lastSeenAt: now };
+        row = {
+          name: n,
+          major: '',
+          minor: '',
+          source: 'accessibility',
+          updatedAt: now,
+          lastSeenAt: now,
+        };
         list.push(row);
       }
       Object.assign(row, patch || {}, { lastSeenAt: now });
+      if (!row.source) row.source = 'accessibility';
       if (patch && (patch.major || patch.minor)) row.updatedAt = now;
       this.saveJson(FILES.merchants, list);
       return row;
+    },
+
+    async deleteMerchant(name) {
+      const n = String(name || '').trim();
+      if (!n) return false;
+      const list = await this.getMerchants();
+      const next = list.filter((e) => e.name !== n);
+      if (next.length === list.length) return false;
+      this.saveJson(FILES.merchants, next);
+      return true;
     },
 
     async findMerchantExact(name) {
