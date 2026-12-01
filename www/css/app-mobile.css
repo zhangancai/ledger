@@ -155,7 +155,8 @@ button { border: 0; background: none; cursor: pointer; }
 }
 .tabbar button {
   flex: 1;
-  padding: 8px 2px;
+  min-width: 0;
+  padding: 8px 1px;
   color: var(--muted);
   font-size: 10px;
 }
@@ -207,6 +208,13 @@ button { border: 0; background: none; cursor: pointer; }
   background: #fff;
   border: 1px solid var(--line);
   font-size: 13px;
+}
+.cat-chip-del {
+  cursor: pointer;
+}
+.cat-chip-del:active {
+  border-color: var(--expense);
+  color: var(--expense);
 }
 .seg {
   display: flex;

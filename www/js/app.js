@@ -344,16 +344,40 @@
     const cats = await LedgerStore.getCategories();
     let html =
       '<div class="page-head"><h2>分类</h2><button type="button" class="btn btn-primary" id="addCat" style="flex:0">新增</button></div><div class="page-body">';
-    html += '<p class="hint">全局二级分类。文本只说小类时自动映射。</p>';
+    html +=
+      '<p class="hint">全局二级分类。点小类可删除；大类右侧可删整组。「其他 / 未分类」为系统兜底不可删。</p>';
     for (const g of cats) {
+      const system = g.name === '其他' || g.system;
       html +=
         '<div class="cat-group"><div class="g-title"><span>' +
         escapeHtml(g.name) +
-        '</span></div><div class="cat-chips">' +
-        (g.minors || [])
-          .map((m) => '<span class="cat-chip">' + escapeHtml(m) + '</span>')
-          .join('') +
-        '</div></div>';
+        '</span>' +
+        (system
+          ? '<span class="hint">系统</span>'
+          : '<button type="button" class="btn btn-ghost" data-del-major="' +
+            escapeAttr(g.name) +
+            '" style="padding:4px 8px;font-size:12px;flex:0">删大类</button>') +
+        '</div><div class="cat-chips">';
+      for (const m of g.minors || []) {
+        const locked = g.name === '其他' && m === '未分类';
+        html +=
+          '<button type="button" class="cat-chip' +
+          (locked ? '' : ' cat-chip-del') +
+          '" data-major="' +
+          escapeAttr(g.name) +
+          '" data-minor="' +
+          escapeAttr(m) +
+          '"' +
+          (locked ? ' disabled' : '') +
+          '>' +
+          escapeHtml(m) +
+          (locked ? '' : ' ×') +
+          '</button>';
+      }
+      html +=
+        '<button type="button" class="btn btn-ghost" data-add-minor="' +
+        escapeAttr(g.name) +
+        '" style="padding:6px 10px;font-size:12px;flex:0">+ 小类</button></div></div>';
     }
     html += '</div>';
     pages.categories.innerHTML = html;
@@ -364,6 +388,40 @@
       await LedgerStore.ensureCategory(major.trim(), (minor || '未分类').trim());
       render();
     };
+    pages.categories.querySelectorAll('[data-add-minor]').forEach((el) => {
+      el.onclick = async () => {
+        const major = el.getAttribute('data-add-minor');
+        const minor = prompt('在「' + major + '」下新增小类');
+        if (!minor || !minor.trim()) return;
+        await LedgerStore.ensureCategory(major, minor.trim());
+        render();
+      };
+    });
+    pages.categories.querySelectorAll('.cat-chip-del').forEach((el) => {
+      el.onclick = async () => {
+        const major = el.getAttribute('data-major');
+        const minor = el.getAttribute('data-minor');
+        if (!confirm('删除小类「' + major + ' · ' + minor + '」？')) return;
+        try {
+          await LedgerStore.deleteMinor(major, minor);
+          render();
+        } catch (e) {
+          toast(e.message || String(e));
+        }
+      };
+    });
+    pages.categories.querySelectorAll('[data-del-major]').forEach((el) => {
+      el.onclick = async () => {
+        const major = el.getAttribute('data-del-major');
+        if (!confirm('删除大类「' + major + '」及其全部小类？')) return;
+        try {
+          await LedgerStore.deleteMajor(major);
+          render();
+        } catch (e) {
+          toast(e.message || String(e));
+        }
+      };
+    });
   }
 
   async function renderMerchants() {

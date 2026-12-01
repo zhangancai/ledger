@@ -207,6 +207,29 @@
       return { major: g.name, minor: m, created };
     },
 
+    /** 删除小类；「其他/未分类」不可删。 */
+    async deleteMinor(majorName, minorName) {
+      if (majorName === '其他' && minorName === '未分类') {
+        throw new Error('系统兜底分类不可删除');
+      }
+      const cats = await this.getCategories();
+      const g = cats.find((c) => c.name === majorName);
+      if (!g) return false;
+      g.minors = (g.minors || []).filter((m) => m !== minorName);
+      await this.saveCategories(cats);
+      return true;
+    },
+
+    /** 删除大类（含其下小类）；「其他」不可删。 */
+    async deleteMajor(majorName) {
+      if (majorName === '其他') throw new Error('系统兜底大类不可删除');
+      const cats = await this.getCategories();
+      const next = cats.filter((c) => c.name !== majorName);
+      if (next.length === cats.length) return false;
+      await this.saveCategories(next);
+      return true;
+    },
+
     matchCategoryFromText(text, cats) {
       let bestMinor = null;
       let bestMajor = null;
