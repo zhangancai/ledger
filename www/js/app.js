@@ -820,25 +820,6 @@
     }
     let html =
       '<div class="page-head"><h2>设置</h2></div><div class="page-body">' +
-      '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">DeepSeek</div>' +
-      field('API Key', 'dsKey', s.deepseekApiKey || '') +
-      '<label class="field"><span>模型</span><select id="dsModel">' +
-      modelOptions +
-      '</select></label>' +
-      '<p class="hint" id="dsStatus">' +
-      (s.deepseekApiKey
-        ? '已配置 · 模型 ' + escapeHtml(selected)
-        : '未配置 · 解析将使用本地规则') +
-      '</p>' +
-      '<div class="parse-actions" style="margin-top:10px">' +
-      '<button type="button" class="btn btn-ghost" id="fetchModels">拉取模型</button>' +
-      '<button type="button" class="btn btn-ghost" id="testDs">测试连接</button>' +
-      '<button type="button" class="btn btn-primary" id="saveDs">保存</button></div></div>' +
-      '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">支付捕获</div>' +
-      '<div class="row-between"><span>无障碍</span><button type="button" class="btn btn-ghost" id="openA11y" style="padding:6px 10px;flex:0">去开启</button></div>' +
-      '<div class="row-between" style="margin-top:8px"><span>状态</span><span class="hint" id="a11yState">…</span></div>' +
-      '<div class="row-between" style="margin-top:8px"><span>捕获开关</span><button type="button" class="btn btn-ghost" id="togCapture" style="padding:6px 10px;flex:0">切换</button></div>' +
-      '<div class="parse-actions" style="margin-top:10px"><button type="button" class="btn btn-ghost" id="fakePay">模拟支付页</button></div></div>' +
       '<div class="settings-card highlight"><div style="font-weight:600;margin-bottom:8px">检查更新 www</div>' +
       '<p class="hint">日常界面/逻辑走这里，无需重装 APK。私有仓库需 Token。</p>' +
       field('当前版本', 'wwwVer', ver) +
@@ -868,6 +849,25 @@
       '<div class="parse-actions">' +
       '<button type="button" class="btn btn-primary" id="checkApk" style="flex:1">检查更新 APK</button></div>' +
       '<p class="hint" id="apkHint" style="margin-top:8px">远程 version.json 里配置 apkUrl / apkVersionCode 后可下载安装。</p></div>' +
+      '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">DeepSeek</div>' +
+      field('API Key', 'dsKey', s.deepseekApiKey || '') +
+      '<label class="field"><span>模型</span><select id="dsModel">' +
+      modelOptions +
+      '</select></label>' +
+      '<p class="hint" id="dsStatus">' +
+      (s.deepseekApiKey
+        ? '已配置 · 模型 ' + escapeHtml(selected)
+        : '未配置 · 解析将使用本地规则') +
+      '</p>' +
+      '<div class="parse-actions" style="margin-top:10px">' +
+      '<button type="button" class="btn btn-ghost" id="fetchModels">拉取模型</button>' +
+      '<button type="button" class="btn btn-ghost" id="testDs">测试连接</button>' +
+      '<button type="button" class="btn btn-primary" id="saveDs">保存</button></div></div>' +
+      '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">支付捕获</div>' +
+      '<div class="row-between"><span>无障碍</span><button type="button" class="btn btn-ghost btn-sm" id="openA11y">去开启</button></div>' +
+      '<div class="row-between" style="margin-top:8px"><span>状态</span><span class="hint" id="a11yState">…</span></div>' +
+      '<div class="row-between" style="margin-top:8px"><span>捕获开关</span><button type="button" class="btn btn-ghost btn-sm" id="togCapture">切换</button></div>' +
+      '<div class="parse-actions" style="margin-top:10px"><button type="button" class="btn btn-ghost" id="fakePay">模拟支付页</button></div></div>' +
       '<div class="settings-card"><div style="font-weight:600;margin-bottom:8px">路径</div>' +
       '<div class="hint mono">' +
       escapeHtml(paths.www || '') +
