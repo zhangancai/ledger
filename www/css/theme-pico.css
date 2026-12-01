@@ -1,4 +1,4 @@
-/* 听账 × Pico：青绿主题与布局覆盖（功能层仍用原 class） */
+/* 听账 × Pico：只用其字体/底色变量；按钮与布局完全交给 app-mobile */
 :root,
 [data-theme="light"] {
   --pico-font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -12,11 +12,7 @@
   --pico-primary-focus: rgba(15, 107, 86, 0.25);
   --pico-primary-inverse: #fff;
   --pico-form-element-background-color: #fff;
-  --pico-card-background-color: rgba(255, 255, 255, 0.92);
-  --pico-card-sectioning-background-color: rgba(255, 255, 255, 0.92);
-  --pico-border-radius: 1rem;
-  --pico-form-element-spacing-vertical: 0.65rem;
-  --pico-form-element-spacing-horizontal: 0.9rem;
+  --pico-border-radius: 0.35rem;
 }
 
 html, body {
@@ -28,30 +24,41 @@ html, body {
     linear-gradient(165deg, #dfece6, #f3f7f4 55%, #eef3ef);
 }
 
-/* Pico 默认把 button/input 撑得很满，记账 App 用自有组件为主 */
-body > main,
-#app {
-  --pico-font-size: 15px;
-}
-
+/**
+ * Pico classless 会把所有 button 做成「整宽主色按钮」。
+ * 在 #app 内彻底打回普通按钮，再由 .btn / .tabbar 等自己管样式。
+ */
 #app button,
-#app input,
-#app select,
-#app textarea {
-  margin-bottom: 0;
-}
-
-#app .btn,
-#app .send-btn,
-#app .tabbar button,
-#app .seg button,
-#app .filter-row button,
-#app .cat-chip,
-#app .cat-chip-del,
-#app .mode-toggle,
-#app .hold-mic {
-  width: auto;
-  display: inline-flex;
+#app input[type="submit"],
+#app input[type="button"],
+#app input[type="reset"] {
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  margin-bottom: 0 !important;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
+  flex-direction: row !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: inherit !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  --background-color: transparent;
+  --color: inherit;
+  --border-color: transparent;
+}
+
+#app input:not([type="checkbox"]):not([type="radio"]),
+#app select,
+#app textarea {
+  margin-bottom: 0 !important;
+  width: 100%;
 }

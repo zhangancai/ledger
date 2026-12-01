@@ -247,7 +247,8 @@
     sheet.classList.add('show');
     $('#editCancel').onclick = () => sheet.classList.remove('show');
     $('#editDel').onclick = async () => {
-      if (!confirm('确认删除？')) return;
+      const ok = await askConfirm('确认删除这条记账？', '删除');
+      if (!ok) return;
       await LedgerStore.deleteTxn(txnId);
       sheet.classList.remove('show');
       await refreshSnapshot();
@@ -279,11 +280,104 @@
     );
   }
 
+  /** 自有底部弹层输入，避免 WebView 原生 prompt 带 file:// 提示 */
+  function askText(title, defVal, placeholder) {
+    return new Promise((resolve) => {
+      const sheet = $('#sheet');
+      const body = $('#sheetBody');
+      body.innerHTML =
+        '<h3>' +
+        escapeHtml(title) +
+        '</h3>' +
+        '<label class="field"><span>内容</span><input id="askInput" value="' +
+        escapeAttr(defVal == null ? '' : defVal) +
+        '" placeholder="' +
+        escapeAttr(placeholder || '') +
+        '" /></label>' +
+        '<div class="parse-actions">' +
+        '<button type="button" class="btn btn-ghost" id="askCancel">取消</button>' +
+        '<button type="button" class="btn btn-primary" id="askOk">确定</button></div>';
+      sheet.classList.add('show');
+      const input = $('#askInput');
+      if (input) {
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 50);
+      }
+      $('#askCancel').onclick = () => {
+        sheet.classList.remove('show');
+        resolve(null);
+      };
+      $('#askOk').onclick = () => {
+        const v = ($('#askInput') && $('#askInput').value) || '';
+        sheet.classList.remove('show');
+        resolve(v);
+      };
+    });
+  }
+
+  /** 自有确认弹层，避免原生 confirm */
+  function askConfirm(message, okText) {
+    return new Promise((resolve) => {
+      const sheet = $('#sheet');
+      const body = $('#sheetBody');
+      body.innerHTML =
+        '<h3>请确认</h3><p class="hint" style="margin:8px 0 0;font-size:14px;color:var(--ink)">' +
+        escapeHtml(message) +
+        '</p><div class="parse-actions">' +
+        '<button type="button" class="btn btn-ghost" id="askCancel">取消</button>' +
+        '<button type="button" class="btn btn-danger" id="askOk">' +
+        escapeHtml(okText || '确定') +
+        '</button></div>';
+      sheet.classList.add('show');
+      $('#askCancel').onclick = () => {
+        sheet.classList.remove('show');
+        resolve(false);
+      };
+      $('#askOk').onclick = () => {
+        sheet.classList.remove('show');
+        resolve(true);
+      };
+    });
+  }
+
+  /** 新增大类：一次填大类+小类 */
+  function askNewCategory() {
+    return new Promise((resolve) => {
+      const sheet = $('#sheet');
+      const body = $('#sheetBody');
+      body.innerHTML =
+        '<h3>新增分类</h3>' +
+        field('大类名', 'askMajor', '') +
+        field('小类名', 'askMinor', '未分类') +
+        '<div class="parse-actions">' +
+        '<button type="button" class="btn btn-ghost" id="askCancel">取消</button>' +
+        '<button type="button" class="btn btn-primary" id="askOk">确定</button></div>';
+      sheet.classList.add('show');
+      setTimeout(() => {
+        const el = $('#askMajor');
+        if (el) el.focus();
+      }, 50);
+      $('#askCancel').onclick = () => {
+        sheet.classList.remove('show');
+        resolve(null);
+      };
+      $('#askOk').onclick = () => {
+        const major = (($('#askMajor') && $('#askMajor').value) || '').trim();
+        const minor = (($('#askMinor') && $('#askMinor').value) || '').trim() || '未分类';
+        sheet.classList.remove('show');
+        if (!major) resolve(null);
+        else resolve({ major: major, minor: minor });
+      };
+    });
+  }
+
   async function renderLedgers() {
     const list = await LedgerStore.getLedgers();
     const txns = await LedgerStore.getTxns();
     let html =
-      '<div class="page-head"><h2>账本</h2><button type="button" class="btn btn-primary" id="addLedger" style="flex:0">新建</button></div><div class="page-body">';
+      '<div class="page-head"><h2>账本</h2><button type="button" class="btn btn-primary btn-sm" id="addLedger">新建</button></div><div class="page-body">';
     for (const b of list) {
       const bal = txns
         .filter((t) => t.ledgerId === b.id)
@@ -293,26 +387,26 @@
         escapeHtml(b.name) +
         '</div><div class="hint">余额 ' +
         money(bal) +
-        '</div></div>' +
+        '</div></div><div class="item-actions">' +
         (b.isDefault
           ? '<span class="tag-default">当前默认</span>'
-          : '<button type="button" class="btn btn-ghost" data-def="' +
+          : '<button type="button" class="btn btn-ghost btn-sm" data-def="' +
             b.id +
-            '" style="padding:8px 10px;flex:0">设为默认</button>') +
+            '">设为默认</button>') +
         (list.length > 1
-          ? '<button type="button" class="btn btn-danger" data-del="' +
+          ? '<button type="button" class="btn btn-danger btn-sm" data-del="' +
             b.id +
-            '" style="padding:8px 10px;flex:0">删</button>'
+            '">删除</button>'
           : '') +
-        '</div>';
+        '</div></div>';
     }
     html += '</div>';
     pages.ledgers.innerHTML = html;
     $('#addLedger').onclick = async () => {
-      const name = prompt('账本名称');
-      if (!name) return;
+      const name = await askText('新建账本', '', '账本名称');
+      if (name == null || !String(name).trim()) return;
       try {
-        await LedgerStore.createLedger(name);
+        await LedgerStore.createLedger(String(name).trim());
         await refreshSnapshot();
         render();
       } catch (e) {
@@ -328,7 +422,8 @@
     });
     pages.ledgers.querySelectorAll('[data-del]').forEach((el) => {
       el.onclick = async () => {
-        if (!confirm('删除后该账本记录不可恢复')) return;
+        const ok = await askConfirm('删除后该账本记录不可恢复', '删除');
+        if (!ok) return;
         try {
           await LedgerStore.deleteLedger(el.getAttribute('data-del'));
           await refreshSnapshot();
@@ -343,7 +438,7 @@
   async function renderCategories() {
     const cats = await LedgerStore.getCategories();
     let html =
-      '<div class="page-head"><h2>分类</h2><button type="button" class="btn btn-primary" id="addCat" style="flex:0">新增</button></div><div class="page-body">';
+      '<div class="page-head"><h2>分类</h2><button type="button" class="btn btn-primary btn-sm" id="addCat">新增</button></div><div class="page-body">';
     html +=
       '<p class="hint">全局二级分类。点小类可删除；大类右侧可删整组。「其他 / 未分类」为系统兜底不可删。</p>';
     for (const g of cats) {
@@ -354,9 +449,9 @@
         '</span>' +
         (system
           ? '<span class="hint">系统</span>'
-          : '<button type="button" class="btn btn-ghost" data-del-major="' +
+          : '<button type="button" class="btn btn-danger btn-sm" data-del-major="' +
             escapeAttr(g.name) +
-            '" style="padding:4px 8px;font-size:12px;flex:0">删大类</button>') +
+            '">删大类</button>') +
         '</div><div class="cat-chips">';
       for (const m of g.minors || []) {
         const locked = g.name === '其他' && m === '未分类';
@@ -375,25 +470,24 @@
           '</button>';
       }
       html +=
-        '<button type="button" class="btn btn-ghost" data-add-minor="' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-add-minor="' +
         escapeAttr(g.name) +
-        '" style="padding:6px 10px;font-size:12px;flex:0">+ 小类</button></div></div>';
+        '">+ 小类</button></div></div>';
     }
     html += '</div>';
     pages.categories.innerHTML = html;
     $('#addCat').onclick = async () => {
-      const major = prompt('大类名');
-      if (!major) return;
-      const minor = prompt('小类名', '未分类');
-      await LedgerStore.ensureCategory(major.trim(), (minor || '未分类').trim());
+      const r = await askNewCategory();
+      if (!r) return;
+      await LedgerStore.ensureCategory(r.major, r.minor);
       render();
     };
     pages.categories.querySelectorAll('[data-add-minor]').forEach((el) => {
       el.onclick = async () => {
         const major = el.getAttribute('data-add-minor');
-        const minor = prompt('在「' + major + '」下新增小类');
-        if (!minor || !minor.trim()) return;
-        await LedgerStore.ensureCategory(major, minor.trim());
+        const minor = await askText('新增小类', '', '在「' + major + '」下');
+        if (minor == null || !String(minor).trim()) return;
+        await LedgerStore.ensureCategory(major, String(minor).trim());
         render();
       };
     });
@@ -401,7 +495,8 @@
       el.onclick = async () => {
         const major = el.getAttribute('data-major');
         const minor = el.getAttribute('data-minor');
-        if (!confirm('删除小类「' + major + ' · ' + minor + '」？')) return;
+        const ok = await askConfirm('删除小类「' + major + ' · ' + minor + '」？', '删除');
+        if (!ok) return;
         try {
           await LedgerStore.deleteMinor(major, minor);
           render();
@@ -413,7 +508,8 @@
     pages.categories.querySelectorAll('[data-del-major]').forEach((el) => {
       el.onclick = async () => {
         const major = el.getAttribute('data-del-major');
-        if (!confirm('删除大类「' + major + '」及其全部小类？')) return;
+        const ok = await askConfirm('删除大类「' + major + '」及其全部小类？', '删除');
+        if (!ok) return;
         try {
           await LedgerStore.deleteMajor(major);
           render();
@@ -445,12 +541,13 @@
         (ok
           ? '<span class="tag-ok">已维护</span>'
           : '<span class="tag-wait">待维护</span>') +
-        '<button type="button" class="btn btn-primary" data-m="' +
+        '<div class="item-actions">' +
+        '<button type="button" class="btn btn-primary btn-sm" data-m="' +
         escapeAttr(m.name) +
-        '" style="padding:8px 10px;flex:0">设置</button>' +
-        '<button type="button" class="btn btn-danger" data-del-m="' +
+        '">设置</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" data-del-m="' +
         escapeAttr(m.name) +
-        '" style="padding:8px 10px;flex:0">删除</button></div>';
+        '">删除</button></div></div>';
     }
     html += '</div>';
     pages.merchants.innerHTML = html;
@@ -463,7 +560,11 @@
   }
 
   async function deleteMerchantConfirm(name) {
-    if (!confirm('删除商家「' + name + '」？删除后下次捕获需重新设置分类。')) return;
+    const ok = await askConfirm(
+      '删除商家「' + name + '」？删除后下次捕获需重新设置分类。',
+      '删除',
+    );
+    if (!ok) return;
     await LedgerStore.deleteMerchant(name);
     toast('已删除');
     if (state.page === 'merchants') renderMerchants();
@@ -565,12 +666,12 @@
       '<button type="button" data-grain="minor" class="' +
       (s.grain === 'minor' ? 'active' : '') +
       '">小类</button></div>' +
-      '<div class="stat-summary"><div class="card"><div class="k">合计</div><div class="v" style="color:var(--expense)">¥' +
+      '<div class="stat-summary"><div class="card"><div class="k">合计</div><div class="v">¥' +
       money(total) +
       '</div></div><div class="card"><div class="k">笔数</div><div class="v">' +
       filtered.length +
       '</div></div></div>' +
-      '<div class="settings-card"><div style="font-size:12px;color:var(--muted);margin-bottom:8px">点分类查看流水（最近在上）</div>';
+      '<div class="settings-card"><div class="hint" style="margin-bottom:8px">点分类查看流水（最近在上）</div>';
 
     if (!slices.length) html += '<div class="empty">暂无数据</div>';
     slices.forEach((e, i) => {
