@@ -1,8 +1,10 @@
 {
   "version": "2.0.10",
-  "zipUrl": "https://api.github.com/repos/zhangancai/ledger/zipball/v2",
+  "zipUrl": "https://api.github.com/repos/zhangancai/ledger/zipball/www-2.0.10",
   "wwwSubdir": "",
   "apkVersionCode": 201,
   "apkVersionName": "2.0.1",
-  "apkUrl": ""
+  "apkUrl": "",
+  "stable": true,
+  "note": "稳定版已固定；继续改动请升版本号并把 zipUrl 改回 v2 分支"
 }
