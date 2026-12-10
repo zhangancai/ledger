@@ -520,16 +520,29 @@
     });
   }
 
+  /** 已维护：大类和小类都有值，与列表「已维护 / 待维护」同一规则 */
+  function merchantMaintained(row) {
+    return !!(row && row.major && row.minor);
+  }
+
   async function renderMerchants() {
     const list = (await LedgerStore.getMerchants()).slice().sort((a, b) =>
       String(b.lastSeenAt || '').localeCompare(String(a.lastSeenAt || '')),
     );
+    let pending = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (!merchantMaintained(list[i])) pending += 1;
+    }
     let html =
-      '<div class="page-head"><h2>商家维护</h2></div><div class="page-body">' +
-      '<p class="hint">仅支付捕获到的商家会进入本列表；文本记账不会加入。已维护：同名下次直接按分类入账。</p>';
+      '<div class="page-head"><h2>商家维护</h2>' +
+      (pending
+        ? '<button type="button" class="btn btn-danger btn-sm" id="delUnmaintained">删除未维护</button>'
+        : '') +
+      '</div><div class="page-body">' +
+      '<p class="hint">仅支付捕获到的商家会进入本列表；文本记账不会加入。已维护：同名下次直接按分类入账。待维护可一键删除，不影响已维护商家和已入账流水。</p>';
     if (!list.length) html += '<div class="empty">暂无商家，支付捕获后会出现在这里</div>';
     for (const m of list) {
-      const ok = m.major && m.minor;
+      const ok = merchantMaintained(m);
       html +=
         '<div class="merchant-item"><div class="grow"><div class="name">' +
         escapeHtml(m.name) +
@@ -551,12 +564,27 @@
     }
     html += '</div>';
     pages.merchants.innerHTML = html;
+    const bulkBtn = pages.merchants.querySelector('#delUnmaintained');
+    if (bulkBtn) bulkBtn.onclick = () => deleteUnmaintainedConfirm(pending);
     pages.merchants.querySelectorAll('[data-m]').forEach((el) => {
       el.onclick = () => editMerchant(el.getAttribute('data-m'));
     });
     pages.merchants.querySelectorAll('[data-del-m]').forEach((el) => {
       el.onclick = () => deleteMerchantConfirm(el.getAttribute('data-del-m'));
     });
+  }
+
+  /** 一键删除全部未设分类的商家 */
+  async function deleteUnmaintainedConfirm(count) {
+    const ok = await askConfirm(
+      '删除 ' + count + ' 个未设分类的商家？已维护的商家和已入账流水会保留。',
+      '删除',
+    );
+    if (!ok) return;
+    const n = await LedgerStore.deleteUnmaintainedMerchants();
+    toast(n > 0 ? '已删除 ' + n + ' 个未维护商家' : '没有未维护的商家');
+    if (state.page === 'merchants') renderMerchants();
+    else render();
   }
 
   async function deleteMerchantConfirm(name) {

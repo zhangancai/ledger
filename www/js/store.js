@@ -292,6 +292,28 @@
       return true;
     },
 
+    /**
+     * 删除未维护商家：大类或小类为空的记录。
+     * 大类和小类都有值的商家保留。不改流水。
+     * @returns {number} 实际删除条数
+     */
+    async deleteUnmaintainedMerchants() {
+      const list = await this.getMerchants();
+      const next = [];
+      let removed = 0;
+      for (let i = 0; i < list.length; i++) {
+        const row = list[i] || {};
+        // 与页面「待维护」同一规则：缺大类或缺小类都算未维护
+        if (row.major && row.minor) {
+          next.push(row);
+        } else {
+          removed += 1;
+        }
+      }
+      if (removed > 0) this.saveJson(FILES.merchants, next);
+      return removed;
+    },
+
     async findMerchantExact(name) {
       const n = String(name || '').trim();
       const list = await this.getMerchants();
